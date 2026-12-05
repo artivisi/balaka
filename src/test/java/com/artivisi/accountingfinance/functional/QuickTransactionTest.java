@@ -243,8 +243,7 @@ class QuickTransactionTest extends PlaywrightTestBase {
         assertThat(formPage.getPreviewTotalCredit()).isEqualTo(5_000_000L);
     }
 
-    /** The form is swapped in by HTMX; Alpine has bound it once the hidden amount reads "0". */
-    /** The form is shown; htmx may still be settling it. */
+    /** The form is swapped in by htmx and shown; Alpine has bound it once the hidden amount reads "0". */
     private void waitForQuickFormVisible() {
         assertThat(page.getByTestId("quick-transaction-form")).isVisible();
         assertThat(page.locator("#quick-amount")).hasValue("0");

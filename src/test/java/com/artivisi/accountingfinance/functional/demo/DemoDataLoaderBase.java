@@ -207,16 +207,6 @@ public abstract class DemoDataLoaderBase extends PlaywrightTestBase {
 
     // ========== TRANSACTION EXECUTION VIA PLAYWRIGHT ==========
 
-    /**
-     * Execute all demo transactions from CSV, with monthly payroll + depreciation + period close.
-     * CSV format: date,template_name,amount,inputs,description,reference,project,status
-     *
-     * For DETAILED templates, amount=0 and inputs contains pipe-separated variables.
-     * For SIMPLE templates, amount is the transaction amount and inputs may contain account hints.
-     *
-     * Special rows:
-     * - template_name = __ASSET__: inputs = code|name|category|cost|usefulLife|residualValue|depMethod
-     */
     /** Removes trailing whitespace and the given marker characters (label decorations such as * and ?). */
     private static String stripTrailing(String text, String markers) {
         int end = text.length();
@@ -226,7 +216,18 @@ public abstract class DemoDataLoaderBase extends PlaywrightTestBase {
         return text.substring(0, end).trim();
     }
 
-    /** Runs the demo actions and returns the number of POSTED transactions afterwards. */
+    /**
+     * Execute all demo transactions from CSV, with monthly payroll + depreciation + period close.
+     * CSV format: date,template_name,amount,inputs,description,reference,project,status
+     *
+     * For DETAILED templates, amount=0 and inputs contains pipe-separated variables.
+     * For SIMPLE templates, amount is the transaction amount and inputs may contain account hints.
+     *
+     * Special rows:
+     * - template_name = __ASSET__: inputs = code|name|category|cost|usefulLife|residualValue|depMethod
+     *
+     * Returns the number of POSTED transactions afterwards.
+     */
     protected long executeDemoTransactions(String csvResourcePath) {
         // Populate template cache lazily (after both seed + master data imports)
         if (templateIdCache.isEmpty()) {

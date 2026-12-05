@@ -4,7 +4,6 @@ import com.artivisi.accountingfinance.entity.AlertRule;
 import com.artivisi.accountingfinance.entity.ArchiveDocument;
 import com.artivisi.accountingfinance.entity.BankStatementItem;
 import com.artivisi.accountingfinance.entity.JournalEntry;
-import com.artivisi.accountingfinance.entity.PayrollDetail;
 import com.artivisi.accountingfinance.entity.TaxDocument;
 import com.artivisi.accountingfinance.entity.TaxFiling;
 import com.artivisi.accountingfinance.entity.TaxInquiryCase;
@@ -14,7 +13,6 @@ import com.artivisi.accountingfinance.entity.Transaction;
 import com.artivisi.accountingfinance.enums.AlertType;
 import com.artivisi.accountingfinance.enums.SelfTestLine;
 import com.artivisi.accountingfinance.repository.AlertRuleRepository;
-import com.artivisi.accountingfinance.repository.PayrollDetailRepository;
 import com.artivisi.accountingfinance.repository.TaxFilingRepository;
 import com.artivisi.accountingfinance.service.AssetRegisterQueryService.CostMovement;
 import com.artivisi.accountingfinance.service.BankStatementArchiveService.MissingStatement;
@@ -31,9 +29,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Month;
 import java.time.ZoneId;
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -57,9 +52,9 @@ public class TaxAuditWorkspaceService {
     private final TaxInquiryService taxInquiryService;
     private final DocumentArchiveService documentArchiveService;
     private final TaxFilingRepository taxFilingRepository;
-    private final PayrollDetailRepository payrollDetailRepository;
     private final AlertRuleRepository alertRuleRepository;
     private final TaxAuditLedgerService ledgerService;
+    private final TaxAuditTraceService traceService;
 
     public record FilingView(TaxFiling filing, List<TaxDocument> documents) {}
 
@@ -99,26 +94,7 @@ public class TaxAuditWorkspaceService {
     }
 
     public TraceView trace(int year, SelfTestLine line, int month) {
-        Trace trace = selfTestService.trace(year, line, month);
-        Map<UUID, TransactionEvidence> evidence = new HashMap<>();
-        for (TransactionEvidence e : evidenceQueryService.index(LocalDate.of(year, Month.JANUARY, 1), LocalDate.of(year, Month.DECEMBER, 31))) {
-            evidence.put(e.transactionId(), e);
-        }
-        Map<UUID, TransactionEvidence> relevant = new LinkedHashMap<>();
-        List<UUID> payrollDetailIds = new ArrayList<>();
-        for (SelfTestService.TraceRow row : concat(trace.bookRows(), trace.taxRows())) {
-            if (row.transactionId() != null && evidence.containsKey(row.transactionId())) {
-                relevant.put(row.transactionId(), evidence.get(row.transactionId()));
-            }
-            if (SelfTestService.SOURCE_PAYROLL_DETAIL.equals(row.source())) {
-                payrollDetailIds.add(row.referenceId());
-            }
-        }
-        Map<UUID, UUID> runs = new HashMap<>();
-        for (PayrollDetail d : payrollDetailRepository.findAllById(payrollDetailIds)) {
-            runs.put(d.getId(), d.getPayrollRun().getId());
-        }
-        return new TraceView(trace, relevant, runs);
+        return traceService.trace(year, line, month);
     }
 
     // ==================== ledger line ====================
@@ -138,11 +114,5 @@ public class TaxAuditWorkspaceService {
         AlertRule rule = alertRuleRepository.findByAlertType(AlertType.BANK_STATEMENT_MISSING)
                 .orElseThrow(() -> new IllegalStateException("Aturan peringatan BANK_STATEMENT_MISSING tidak ditemukan"));
         return rule.getThreshold().intValue();
-    }
-
-    private static <T> List<T> concat(List<T> a, List<T> b) {
-        List<T> all = new ArrayList<>(a);
-        all.addAll(b);
-        return all;
     }
 }

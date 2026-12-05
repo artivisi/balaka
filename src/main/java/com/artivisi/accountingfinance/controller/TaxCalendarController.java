@@ -18,6 +18,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.time.ZoneId;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.List;
 import java.util.UUID;
 
@@ -42,8 +43,9 @@ public class TaxCalendarController {
             Model model) {
 
         LocalDate now = LocalDate.now(ZoneId.systemDefault());
-        int taxPeriodMonth = now.getMonthValue() == 1 ? 12 : now.getMonthValue() - 1;
-        int taxPeriodYear = now.getMonthValue() == 1 ? now.getYear() - 1 : now.getYear();
+        YearMonth taxPeriod = YearMonth.from(now).minusMonths(1);
+        int taxPeriodMonth = taxPeriod.getMonthValue();
+        int taxPeriodYear = taxPeriod.getYear();
 
         int selectedYear = year != null ? year : taxPeriodYear;
         int selectedMonth = month != null ? month : taxPeriodMonth;

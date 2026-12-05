@@ -283,7 +283,7 @@ public class PayrollService {
         detail.setBpjsJpEmployee(bpjsResult.jpEmployee());
 
         // Calculate PPh 21 using TER method
-        if (period.getMonthValue() == 12) {
+        if (period.getMonth() == Month.DECEMBER) {
             // December: annual reconciliation
             List<PayrollDetail> priorMonths = payrollDetailRepository.findPriorMonthsInYear(
                     employee.getId(), String.valueOf(period.getYear()), period.toString());

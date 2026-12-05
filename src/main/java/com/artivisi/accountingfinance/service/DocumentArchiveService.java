@@ -40,6 +40,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.zip.ZipEntry;
@@ -298,7 +299,7 @@ public class DocumentArchiveService {
     private ValidRow validateRow(int rowNo, CSVRecord csvRow, Map<String, byte[]> files, LocalDate today,
                                  Set<String> listed, Map<String, Integer> checksums, List<String> errors) {
         String path = value(csvRow, "file");
-        byte[] content = fileContent(path, files, listed, errors);
+        byte[] content = fileContent(path, files, listed, errors).orElse(null);
         String contentType = content == null ? null : CONTENT_TYPES.get(extension(path));
         Integer year = year(value(csvRow, "year"), today, errors);
         ArchiveDocumentType type = enumValue(ArchiveDocumentType.class, value(csvRow, "type"), "type", errors);
@@ -337,19 +338,19 @@ public class DocumentArchiveService {
                 amount, value(csvRow, "description"), link.transaction(), link.line(), extraction, checksum);
     }
 
-    /** The listed file's bytes when it is in the ZIP once, of a supported type, size and content; else null. */
-    private byte[] fileContent(String path, Map<String, byte[]> files, Set<String> listed, List<String> errors) {
+    /** The listed file's bytes when it is in the ZIP once, of a supported type, size and content; empty otherwise. */
+    private Optional<byte[]> fileContent(String path, Map<String, byte[]> files, Set<String> listed, List<String> errors) {
         if (path == null) {
             errors.add("kolom file kosong");
-            return null;
+            return Optional.empty();
         }
         if (!listed.add(path)) {
             errors.add(FILE_PREFIX + path + " tercantum lebih dari sekali");
-            return null;
+            return Optional.empty();
         }
         if (!files.containsKey(path)) {
             errors.add(FILE_PREFIX + path + " tidak ada di ZIP");
-            return null;
+            return Optional.empty();
         }
         byte[] content = files.get(path);
         String contentType = CONTENT_TYPES.get(extension(path));
@@ -362,9 +363,9 @@ public class DocumentArchiveService {
         } else if (!fileValidationService.validateMagicBytes(content, contentType)) {
             errors.add("isi file " + path + " tidak sesuai jenisnya (" + contentType + ")");
         } else {
-            return content;
+            return Optional.of(content);
         }
-        return null;
+        return Optional.empty();
     }
 
     private static Integer year(String yearText, LocalDate today, List<String> errors) {

@@ -58,6 +58,8 @@ public class UserController {
     private static final String REDIRECT_OWN_PASSWORD = "redirect:/account/password";
     private static final String USER_NOT_FOUND = "User not found: ";
     private static final String STATUS_ACTIVE = "active";
+    /** UserForm/User property set from the checkbox, not copied. */
+    private static final String PROPERTY_ACTIVE = STATUS_ACTIVE;
     private static final String STATUS_INACTIVE = "inactive";
     private static final String AUDIT_ID_SUFFIX = " (id: ";
 
@@ -91,7 +93,7 @@ public class UserController {
 
     private User toEntity(UserForm form) {
         User entity = new User();
-        BeanUtils.copyProperties(form, entity, "id", "active");
+        BeanUtils.copyProperties(form, entity, "id", PROPERTY_ACTIVE);
         entity.setActive(FormUtils.checkboxValue(form.getActive()));
         return entity;
     }
