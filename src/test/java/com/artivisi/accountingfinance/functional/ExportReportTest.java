@@ -131,6 +131,7 @@ class ExportReportTest extends PlaywrightTestBase {
         assertThat(page.locator("#balance")).hasText("0");
         assertThat(page.locator("#pph23-content")).containsText("LUNAS");
         assertThat(page.locator("#pph23-message")).hasText("Semua PPh 23 sudah disetor");
+        takeManualScreenshot("reports-pph23-withholding");
 
         navigateTo("/reports/pph23-withholding?startDate=" + START + "&endDate=" + YEAR + "-04-20");
         waitForPageLoad();

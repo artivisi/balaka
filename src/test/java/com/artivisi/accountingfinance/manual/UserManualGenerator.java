@@ -1,6 +1,7 @@
 package com.artivisi.accountingfinance.manual;
 
 import com.vladsch.flexmark.html.HtmlRenderer;
+import com.vladsch.flexmark.html.renderer.HeaderIdGenerator;
 import com.vladsch.flexmark.parser.Parser;
 import com.vladsch.flexmark.util.ast.Node;
 import com.vladsch.flexmark.ext.tables.TablesExtension;
@@ -12,6 +13,8 @@ import java.nio.file.*;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Generates HTML user manual from Markdown files.
@@ -23,6 +26,24 @@ public class UserManualGenerator {
     private final Path screenshotsDir;
     private final Parser parser;
     private final HtmlRenderer renderer;
+    private final MutableDataSet options;
+    /** Rendered location of every markdown file the manual uses, keyed by its normalized absolute path. */
+    private final Map<Path, LinkTarget> linkTargets = new HashMap<>();
+    /** Per markdown file: heading id of each section title in it, mapped to that section's id. */
+    private final Map<Path, Map<String, String>> sectionIdsByHeading = new HashMap<>();
+    /** Broken links, missing screenshots and missing images found while generating; generation fails on any. */
+    private final List<String> problems = new ArrayList<>();
+
+    private static final String GITHUB_BLOB = "https://github.com/artivisi/balaka/blob/main/";
+    private static final Pattern MARKDOWN_LINK = Pattern.compile("\\]\\(([^)\\s#]+\\.md)(#[^)\\s]*)?\\)");
+    private static final Pattern SAME_FILE_LINK = Pattern.compile("\\]\\(#([^)\\s]+)\\)");
+    private static final Pattern IMG_SRC = Pattern.compile("<img[^>]*\\ssrc=\"([^\"]+)\"");
+    private static final Pattern HREF = Pattern.compile("href=\"([^\"]*)\"");
+    private static final Pattern ID_ATTR = Pattern.compile("\\sid=\"([^\"]+)\"");
+    private static final String LANDING_PAGE = "index";
+
+    /** Group page and section that render a markdown file. */
+    record LinkTarget(String page, String sectionId) {}
 
     public UserManualGenerator(Path markdownDir, Path outputDir, Path screenshotsDir) {
         this.markdownDir = markdownDir;
@@ -30,11 +51,35 @@ public class UserManualGenerator {
         this.screenshotsDir = screenshotsDir;
 
         // Configure Flexmark with tables extension
-        MutableDataSet options = new MutableDataSet();
+        this.options = new MutableDataSet();
         options.set(Parser.EXTENSIONS, List.of(TablesExtension.create()));
+        // Heading ids make links such as [X](04-perpajakan.md#konsep-ppn) land on the heading
+        options.set(HtmlRenderer.GENERATE_HEADER_ID, true);
+        options.set(HtmlRenderer.RENDER_HEADER_ID, true);
 
         this.parser = Parser.builder(options).build();
         this.renderer = HtmlRenderer.builder(options).build();
+        indexLinkTargets();
+    }
+
+    private void indexLinkTargets() {
+        for (SectionGroup group : getSectionGroups()) {
+            String page = "beranda".equals(group.id()) ? LANDING_PAGE : group.id();
+            for (Section section : group.sections()) {
+                Path file = markdownPath(section.markdownFile());
+                linkTargets.putIfAbsent(file, new LinkTarget(page, section.id()));
+                sectionIdsByHeading.computeIfAbsent(file, f -> new HashMap<>())
+                        .putIfAbsent(headingId(section.title()), section.id());
+            }
+        }
+    }
+
+    private String headingId(String text) {
+        return HeaderIdGenerator.generateId(text,
+                HtmlRenderer.HEADER_ID_GENERATOR_TO_DASH_CHARS.get(options),
+                HtmlRenderer.HEADER_ID_GENERATOR_NON_DASH_CHARS.get(options),
+                HtmlRenderer.HEADER_ID_GENERATOR_NO_DUPED_DASHES.get(options),
+                HtmlRenderer.HEADER_ID_GENERATOR_NON_ASCII_TO_LOWERCASE.get(options));
     }
 
     /**
@@ -213,7 +258,7 @@ public class UserManualGenerator {
                 new Section("production-order", "Production Order", "09-industri-manufaktur.md", List.of("coffee/production-order-list", "coffee/production-order-detail-croissant")),
                 new Section("industri-manufaktur-transaksi-inventory", "Transaksi Inventory", "09-industri-manufaktur.md", List.of()),
                 new Section("industri-manufaktur-stok-barang", "Stok Barang", "09-industri-manufaktur.md", List.of()),
-                new Section("laporan-produksi", "Laporan Produksi & Inventory", "09-industri-manufaktur.md", List.of("coffee/report-production-list", "coffee/report-stock-balance")),
+                new Section("laporan-produksi", "Laporan Produksi & Inventory", "09-industri-manufaktur.md", List.of("coffee/report-stock-balance")),
                 new Section("industri-manufaktur-contoh-skenario-lengkap-produksi-croissant", "Contoh Skenario Lengkap: Produksi Croissant", "09-industri-manufaktur.md", List.of()),
                 new Section("industri-manufaktur-best-practices-manufaktur", "Best Practices Manufaktur", "09-industri-manufaktur.md", List.of()),
                 new Section("industri-manufaktur-troubleshooting", "Troubleshooting", "09-industri-manufaktur.md", List.of()),
@@ -495,9 +540,12 @@ public class UserManualGenerator {
                 new Section("dev-fixed-assets", "Fixed Assets API", "08-fixed-assets.md", List.of()),
                 new Section("dev-tax-filings", "Tax Filings API", "09-tax-filings.md", List.of()),
                 new Section("dev-withholding", "Withholding API", "10-withholding.md", List.of()),
+                new Section("dev-sales-tax-chain", "Sales Tax Chain API", "11-sales-tax-chain.md", List.of()),
                 new Section("dev-evidence", "Evidence API", "12-evidence.md", List.of()),
                 new Section("dev-close-checks", "Close Checks API", "13-close-checks.md", List.of()),
-                new Section("dev-self-test", "Tax Self-Test API", "14-self-test.md", List.of())
+                new Section("dev-self-test", "Tax Self-Test API", "14-self-test.md", List.of()),
+                new Section("dev-bank-reconciliation", "Bank Reconciliation API", "15-bank-reconciliation.md", List.of()),
+                new Section("dev-tax-check", "Monthly Tax Check API", "16-tax-check.md", List.of())
             )),
 
             new SectionGroup("dev-extending", "Developer: Extending Balaka", "M11 4a2 2 0 114 0v1a1 1 0 001 1h3a1 1 0 011 1v3a1 1 0 01-1 1h-1a2 2 0 100 4h1a1 1 0 011 1v3a1 1 0 01-1 1h-3a1 1 0 01-1-1v-1a2 2 0 10-4 0v1a1 1 0 01-1 1H7a1 1 0 01-1-1v-3a1 1 0 00-1-1H4a2 2 0 110-4h1a1 1 0 001-1V7a1 1 0 011-1h3a1 1 0 001-1V4z", List.of(
@@ -566,6 +614,15 @@ public class UserManualGenerator {
         String singlePageHtml = generateHtml();
         Files.writeString(outputDir.resolve("all.html"), singlePageHtml, StandardCharsets.UTF_8);
         System.out.println("Generated: all.html (legacy single-page)");
+
+        List<String> pages = new ArrayList<>(List.of(LANDING_PAGE, "all"));
+        groups.stream().map(SectionGroup::id).filter(id -> !"beranda".equals(id)).forEach(pages::add);
+        verifyOutput(pages);
+        if (!problems.isEmpty()) {
+            Set<String> distinct = new LinkedHashSet<>(problems);
+            throw new IllegalStateException("User manual has " + distinct.size() + " problem(s):\n  "
+                    + String.join("\n  ", distinct));
+        }
     }
 
     /**
@@ -574,7 +631,7 @@ public class UserManualGenerator {
     private String generateLandingPage(List<SectionGroup> groups) throws IOException {
         // Read and render the index.md content
         String indexMarkdown = readMarkdownFile("index.md");
-        String indexContent = convertMarkdownToHtml(indexMarkdown);
+        String indexContent = convertMarkdownToHtml(indexMarkdown, "index.md", LANDING_PAGE);
 
         // Build navigation cards
         StringBuilder cardsHtml = new StringBuilder();
@@ -636,7 +693,7 @@ public class UserManualGenerator {
                 }
             }
             String sectionContent = extractSectionContent(fullMarkdown, section.title(), siblingTitles);
-            String contentHtml = convertMarkdownToHtml(sectionContent);
+            String contentHtml = convertMarkdownToHtml(sectionContent, section.markdownFile(), group.id());
             String screenshotsHtml = buildScreenshotsHtml(section.screenshots());
 
             sectionsHtml.append(String.format("""
@@ -848,7 +905,7 @@ public class UserManualGenerator {
                     }
                 }
                 String sectionContent = extractSectionContent(fullMarkdown, section.title(), siblingTitles);
-                String contentHtml = convertMarkdownToHtml(sectionContent);
+                String contentHtml = convertMarkdownToHtml(sectionContent, section.markdownFile(), null);
 
                 // Build screenshots HTML
                 String screenshotsHtml = buildScreenshotsHtml(section.screenshots());
@@ -887,39 +944,122 @@ public class UserManualGenerator {
     }
 
     private String readMarkdownFile(String filename) throws IOException {
-        Path filePath = markdownDir.resolve(filename);
-        if (Files.exists(filePath)) {
-            return Files.readString(filePath, StandardCharsets.UTF_8);
-        }
-        // Try tutorials directory (for tutorial sections)
-        Path tutorialPath = Paths.get("docs", "tutorials").resolve(filename);
-        if (Files.exists(tutorialPath)) {
-            return Files.readString(tutorialPath, StandardCharsets.UTF_8);
-        }
-        // Try docs root (for index.md and other top-level docs)
-        Path docsPath = Paths.get("docs").resolve(filename);
-        if (Files.exists(docsPath)) {
-            return Files.readString(docsPath, StandardCharsets.UTF_8);
-        }
-        // Try admin-guide, implementor-guide, feature-reference, developer-guide
-        for (String subdir : List.of("admin-guide", "implementor-guide", "feature-reference", "developer-guide", "developer-guide/api", "developer-guide/extending")) {
-            Path guidePath = Paths.get("docs", subdir).resolve(filename);
-            if (Files.exists(guidePath)) {
-                return Files.readString(guidePath, StandardCharsets.UTF_8);
-            }
-        }
-        return "Konten belum tersedia.";
+        return Files.readString(markdownPath(filename), StandardCharsets.UTF_8);
     }
 
-    private String convertMarkdownToHtml(String markdown) {
-        // Rewrite cross-reference .md links to .html, stripping numeric prefix.
-        // Examples: [X](01-setup-awal.md) -> [X](setup-awal.html)
-        //          [X](02-tutorial.md#anchor) -> [X](tutorial.html#anchor)
-        markdown = markdown.replaceAll(
-                "\\]\\((?:\\./)?(?:\\d+-)?([^)/#]+)\\.md(#[^)]*)?\\)",
-                "]($1.html$2)");
+    /**
+     * Location of a manual markdown file: docs/user-manual, docs/tutorials, docs, then the guide directories.
+     * Throws when the file is in none of them.
+     */
+    private Path markdownPath(String filename) {
+        List<Path> roots = new ArrayList<>(List.of(markdownDir, Paths.get("docs", "tutorials"), Paths.get("docs")));
+        for (String subdir : List.of("admin-guide", "implementor-guide", "feature-reference", "developer-guide",
+                "developer-guide/api", "developer-guide/extending")) {
+            roots.add(Paths.get("docs", subdir));
+        }
+        for (Path root : roots) {
+            Path candidate = root.resolve(filename);
+            if (Files.exists(candidate)) {
+                return candidate.toAbsolutePath().normalize();
+            }
+        }
+        throw new IllegalStateException("Manual markdown file not found: " + filename);
+    }
+
+    /**
+     * Renders markdown taken from {@code sourceFile}. Links to other manual markdown files point to the page and
+     * section that render them; {@code currentPage} null means every section is on the same page (all.html).
+     */
+    private String convertMarkdownToHtml(String markdown, String sourceFile, String currentPage) {
+        markdown = rewriteMarkdownLinks(markdown, markdownPath(sourceFile), currentPage);
         Node document = parser.parse(markdown);
         return renderer.render(document);
+    }
+
+    private String rewriteMarkdownLinks(String markdown, Path source, String currentPage) {
+        Matcher m = MARKDOWN_LINK.matcher(markdown);
+        StringBuilder out = new StringBuilder();
+        while (m.find()) {
+            String target = m.group(1);
+            String anchor = m.group(2) == null ? null : m.group(2).substring(1);
+            String href;
+            if (target.contains("://")) {
+                href = m.group(1) + (anchor == null ? "" : "#" + anchor);
+            } else {
+                href = hrefFor(source, target, anchor, currentPage);
+            }
+            m.appendReplacement(out, Matcher.quoteReplacement("](" + href + ")"));
+        }
+        m.appendTail(out);
+        return rewriteSameFileAnchors(out.toString(), source);
+    }
+
+    /** [X](#heading) naming a section title in the same file points to that section's id. */
+    private String rewriteSameFileAnchors(String markdown, Path source) {
+        Map<String, String> sections = sectionIdsByHeading.getOrDefault(source, Map.of());
+        Matcher m = SAME_FILE_LINK.matcher(markdown);
+        StringBuilder out = new StringBuilder();
+        while (m.find()) {
+            String anchor = m.group(1);
+            m.appendReplacement(out, Matcher.quoteReplacement("](#" + sections.getOrDefault(anchor, anchor) + ")"));
+        }
+        m.appendTail(out);
+        return out.toString();
+    }
+
+    private String hrefFor(Path source, String target, String anchor, String currentPage) {
+        Path file = source.getParent().resolve(target).toAbsolutePath().normalize();
+        LinkTarget rendered = linkTargets.get(file);
+        if (rendered != null) {
+            String fragment = anchor == null ? rendered.sectionId()
+                    : sectionIdsByHeading.get(file).getOrDefault(anchor, anchor);
+            boolean samePage = currentPage == null || currentPage.equals(rendered.page());
+            return (samePage ? "" : rendered.page() + ".html") + "#" + fragment;
+        }
+        if (Files.exists(file)) {
+            // A document outside the manual (design notes, plans): link to it on GitHub
+            String path = Paths.get("").toAbsolutePath().relativize(file).toString().replace(File.separatorChar, '/');
+            return GITHUB_BLOB + path + (anchor == null ? "" : "#" + anchor);
+        }
+        problems.add(source.getFileName() + ": link to missing file " + target);
+        return target;
+    }
+
+    /** Fails generation when a page links to a missing page or anchor, or shows a missing image. */
+    private void verifyOutput(List<String> pages) throws IOException {
+        Map<String, Set<String>> idsByPage = new HashMap<>();
+        Map<String, String> htmlByPage = new HashMap<>();
+        for (String page : pages) {
+            String html = Files.readString(outputDir.resolve(page + ".html"), StandardCharsets.UTF_8);
+            htmlByPage.put(page, html);
+            Set<String> ids = new HashSet<>();
+            ID_ATTR.matcher(html).results().forEach(r -> ids.add(r.group(1)));
+            idsByPage.put(page, ids);
+        }
+        for (var entry : htmlByPage.entrySet()) {
+            String page = entry.getKey();
+            HREF.matcher(entry.getValue()).results().map(r -> r.group(1))
+                    .filter(h -> !h.contains("://") && !h.startsWith("mailto:") && !h.isEmpty() && !h.startsWith("screenshots/"))
+                    // script templates such as href="#' + targetId + '" are not links
+                    .filter(h -> !h.contains("'"))
+                    .forEach(h -> checkHref(page, h, idsByPage));
+            IMG_SRC.matcher(entry.getValue()).results().map(r -> r.group(1))
+                    .filter(src -> !src.contains("://"))
+                    .filter(src -> !Files.exists(outputDir.resolve(src)))
+                    .forEach(src -> problems.add(page + ".html: missing image " + src));
+        }
+    }
+
+    private void checkHref(String page, String href, Map<String, Set<String>> idsByPage) {
+        int hash = href.indexOf('#');
+        String targetPage = hash == 0 ? page : (hash < 0 ? href : href.substring(0, hash)).replaceFirst("\\.html$", "");
+        String fragment = hash < 0 ? null : href.substring(hash + 1);
+        Set<String> ids = idsByPage.get(targetPage);
+        if (ids == null) {
+            problems.add(page + ".html: link to missing page " + href);
+        } else if (fragment != null && !fragment.isEmpty() && !ids.contains(fragment)) {
+            problems.add(page + ".html: link to missing anchor " + href);
+        }
     }
     
     /**
@@ -1054,22 +1194,7 @@ public class UserManualGenerator {
                     </div>
                     """, name, id, id, name, description));
             } else {
-                html.append(String.format("""
-                    <div class="screenshot-container">
-                        <div class="flex items-center mb-2">
-                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-600 mr-2">
-                                %s
-                            </span>
-                        </div>
-                        <div class="bg-gray-100 rounded-lg p-8 text-center border border-gray-200">
-                            <svg class="w-12 h-12 mx-auto text-gray-400 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
-                            </svg>
-                            <p class="text-sm text-gray-500">Screenshot belum tersedia</p>
-                            <p class="text-xs text-gray-400 mt-1">%s</p>
-                        </div>
-                    </div>
-                    """, name, description));
+                problems.add("missing screenshot " + id + ".png");
             }
         }
 

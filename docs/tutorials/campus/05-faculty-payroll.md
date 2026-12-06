@@ -47,7 +47,7 @@ Klik **Buat & Kalkulasi**.
 | Total Net Pay | — | — |
 | Total Company BPJS | — | — |
 
-PPh 21 Desember lebih besar karena **rekonsiliasi tahunan** — PPh 21 setahun dihitung ulang dengan tarif Pasal 17 dari penghasilan neto (bruto − biaya jabatan − iuran JHT + JP karyawan), lalu dikurangi PPh 21 Jan–Nov. Lihat [Panduan Payroll](../common/06-payroll.md#pph-21-ter) untuk penjelasan metode TER.
+PPh 21 Desember lebih besar karena **rekonsiliasi tahunan** — PPh 21 setahun dihitung ulang dengan tarif Pasal 17 dari penghasilan neto (bruto − biaya jabatan − iuran JHT + JP karyawan), lalu dikurangi PPh 21 Jan–Nov. Lihat [Panduan Payroll](../common/06-payroll.md#pph-21-ter-tarif-efektif-rata-rata) untuk penjelasan metode TER.
 
 ### 3. Approve & Post
 

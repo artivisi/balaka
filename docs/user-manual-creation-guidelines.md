@@ -7,11 +7,11 @@ Guidelines for writing and maintaining user manual markdown files and their corr
 ```
 docs/user-manual/*.md          → Markdown source files
 UserManualGenerator.java       → Section definitions + HTML generation
-ScreenshotCapture.java         → Screenshot definitions (PageDefinition)
-Functional tests               → Auto-capture screenshots via takeManualScreenshot()
+ScreenshotCapture.java         → Screenshot captions (PageDefinition: name, description)
+Functional tests               → Capture screenshots via takeManualScreenshot()
 ```
 
-The generator reads markdown files, extracts specific H2 sections based on section definitions, and produces a single-page HTML manual.
+The generator reads markdown files, extracts specific H2 sections based on section definitions, and produces one HTML page per section group (`{group-id}.html`), a landing page (`index.html`) and a single-page version (`all.html`).
 
 ## Section Extraction Rules
 
@@ -77,8 +77,8 @@ Be careful with short or generic titles that might accidentally match multiple H
 
 ## Adding Screenshots
 
-1. Define `PageDefinition` in `ScreenshotCapture.java` with id, name, description
-2. Call `takeManualScreenshot("section/screenshot-id")` in functional test
+1. Call `takeManualScreenshot("section/screenshot-id")` in a functional test
+2. Define `PageDefinition` in `ScreenshotCapture.java` with id, name, description for the caption
 3. Add the screenshot id to the `Section` screenshots list in `UserManualGenerator.java`
 4. Reference in markdown: `![Alt text](screenshots/section/screenshot-id.png)`
 
@@ -89,24 +89,27 @@ Be careful with short or generic titles that might accidentally match multiple H
 - H3+ are subsections within an H2 — included with their parent H2
 - `---` horizontal rules are visual separators, not section boundaries
 - Image references use relative paths: `screenshots/category/name.png`
+- Links to another manual file use its relative path: `[Payroll](../common/06-payroll.md#pph-21-ter-tarif-efektif-rata-rata)`. The generator points the link at the page and section that render the file; an anchor naming a section title goes to that section, any other anchor to the heading id (lowercase, spaces to `-`, punctuation dropped). A link to a markdown file outside the manual goes to GitHub.
 
 ## Checklist: Adding a New Section
 
 1. Write content in the appropriate `docs/user-manual/*.md` file
 2. Add `Section` entry in `getSectionGroups()` with title matching the H2 heading
 3. If the markdown file already has other sections defined, verify no title conflicts
-4. Add screenshot definitions if needed (ScreenshotCapture + functional test)
-5. **Add the test class to `publish-manual.yml`** workflow's `-Dtest=` list so screenshots are captured in CI (see below)
-6. Run `UserManualGenerator.main()` locally to verify output
-7. Check the generated HTML for duplicate content before committing
+4. Add screenshots if needed (functional test + ScreenshotCapture caption)
+5. Run `UserManualSectionCoverageTest` and `UserManualGenerator.main()` locally to verify output
+6. Check the generated HTML for duplicate content before committing
 
-## CI Screenshot Generation
+## CI Generation and Publishing
 
-The `publish-manual.yml` workflow captures screenshots by running specific functional tests. If your new section includes screenshots captured by a functional test, you **must** add that test class to the `-Dtest=` parameter in the workflow:
+The `Build & Test` job in `ci.yml` runs the whole suite, which takes every manual screenshot, then runs `UserManualGenerator`. On a push to `main` the `Publish User Manual` job deploys `target/user-manual` to GitHub Pages (artivisi.com/balaka/). No test list needs maintaining.
 
-```yaml
-# .github/workflows/publish-manual.yml
-run: ./mvnw test -Dtest="Service*Test,...,YourNewTest"
-```
+Generation fails, and with it the build, when:
 
-Without this, screenshots will appear locally but show "Screenshot belum tersedia" on the live site at artivisi.com/balaka/.
+- a section lists a screenshot that no test produced,
+- a page shows an image that is not in `target/user-manual/screenshots/`,
+- a link points to a markdown file that does not exist, or to a page or anchor the manual does not contain.
+
+`UserManualSectionCoverageTest` fails when a markdown file in the manual directories is not rendered by any section.
+
+Run locally after `./run-tests.sh`, which leaves the screenshots in `target/user-manual/screenshots/`. Without them, generation lists every screenshot as missing; the link checks still apply.

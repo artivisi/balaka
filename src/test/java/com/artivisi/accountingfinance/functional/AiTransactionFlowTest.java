@@ -54,7 +54,7 @@ class AiTransactionFlowTest extends PlaywrightTestBase {
         apiContext = playwright.request().newContext(new APIRequest.NewContextOptions()
                 .setBaseURL(baseUrl()));
 
-        // Create screenshots directory in user-manual output (matches ScreenshotCaptureTest)
+        // Manual screenshots directory, the same one takeManualScreenshot writes to
         screenshotDir = Paths.get("target/user-manual/screenshots/ai-transaction");
         Files.createDirectories(screenshotDir);
 

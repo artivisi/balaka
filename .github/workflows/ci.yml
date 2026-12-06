@@ -109,6 +109,18 @@ jobs:
         env:
           MAVEN_OPTS: -Xmx4g -XX:MaxMetaspaceSize=512m
 
+      # The full run above takes every manual screenshot (takeManualScreenshot). The generator
+      # fails on a missing screenshot or image, or a link to a missing page or anchor, so a
+      # broken manual fails the build instead of being published.
+      - name: Generate user manual
+        run: ./mvnw -q exec:java -Dexec.mainClass="com.artivisi.accountingfinance.manual.UserManualGenerator" -Dexec.classpathScope=test
+
+      - name: Upload user manual for GitHub Pages
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: target/user-manual
+
       - name: Generate coverage summary
         if: always()
         run: |
@@ -187,6 +199,25 @@ jobs:
           flags: unittests
           fail_ci_if_error: false
           token: ${{ secrets.CODECOV_TOKEN }}
+
+  publish-manual:
+    name: Publish User Manual
+    needs: build-and-test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
 
   # SpotBugs with FindSecBugs - parallel with tests
   spotbugs:

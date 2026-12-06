@@ -51,7 +51,7 @@ Pastikan 5 karyawan sudah terdata dengan status PTKP yang benar:
 | Maya Anggraini | Business Analyst | TK/0 | Belum kawin |
 | Dian Kusuma | QA Lead | K/0 | Kawin, tanpa tanggungan |
 
-Status PTKP mempengaruhi perhitungan PPh 21. Lihat [Panduan Payroll](../common/06-payroll.md#pph-21-ter) untuk detail.
+Status PTKP mempengaruhi perhitungan PPh 21. Lihat [Panduan Payroll](../common/06-payroll.md#pph-21-ter-tarif-efektif-rata-rata) untuk detail.
 
 ## Data Klien
 

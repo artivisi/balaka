@@ -149,6 +149,36 @@ class UserManualSectionCoverageTest {
         assertThat(duplicates).as("duplicate section ids produce colliding anchors in all.html").isEmpty();
     }
 
+    @Test
+    @DisplayName("Every markdown file of the manual directories is rendered by a section")
+    void everyGuideFileIsRegistered() throws IOException {
+        Set<Path> registered = new HashSet<>();
+        for (SectionGroup group : UserManualGenerator.getSectionGroups()) {
+            for (Section section : group.sections()) {
+                for (String dir : SEARCH_DIRS) {
+                    Path path = Paths.get(dir).resolve(section.markdownFile());
+                    if (Files.exists(path)) {
+                        registered.add(path.toAbsolutePath().normalize());
+                        break;
+                    }
+                }
+            }
+        }
+        List<String> unregistered = new ArrayList<>();
+        for (String dir : List.of("docs/user-manual", "docs/tutorials", "docs/admin-guide", "docs/implementor-guide",
+                "docs/feature-reference", "docs/developer-guide")) {
+            try (var files = Files.walk(Paths.get(dir))) {
+                files.filter(f -> f.toString().endsWith(".md"))
+                        // planning notes for the tutorials, not reader content
+                        .filter(f -> !f.getFileName().toString().equals("PLAN.md"))
+                        .filter(f -> !registered.contains(f.toAbsolutePath().normalize()))
+                        .forEach(f -> unregistered.add(f.toString()));
+            }
+        }
+        // A file no section renders is reachable only as a GitHub link
+        assertThat(unregistered).as("markdown files missing from the manual").isEmpty();
+    }
+
     /** Mirrors UserManualGenerator.titlesMatch: case-insensitive exact match. */
     private boolean matches(String sectionTitle, String heading) {
         return sectionTitle.trim().equalsIgnoreCase(heading.trim());

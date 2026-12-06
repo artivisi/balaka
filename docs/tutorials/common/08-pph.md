@@ -17,7 +17,7 @@ PPh adalah pajak atas penghasilan. Ada beberapa jenis PPh yang relevan untuk usa
 
 Dipotong dari gaji karyawan setiap bulan. Dihitung otomatis oleh fitur payroll.
 
-Untuk detail lengkap, lihat [Panduan Payroll](06-payroll.md#pph-21-ter).
+Untuk detail lengkap, lihat [Panduan Payroll](06-payroll.md#pph-21-ter-tarif-efektif-rata-rata).
 
 **Template:** Setor PPh 21 (menyetor ke kas negara, paling lambat tanggal 10 bulan berikutnya)
 
