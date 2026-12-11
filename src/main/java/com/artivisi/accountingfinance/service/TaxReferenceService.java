@@ -33,6 +33,8 @@ public class TaxReferenceService {
 
     private static final Pattern PERIOD_CODE = Pattern.compile("^(\\d{2})(\\d{2})(\\d{4})$");
     private static final String RAW = "raw";
+    /** Optional on bupot-diterima rows: the masa the bupot belongs to (YYYY-MM), which may precede tanggalBupot. */
+    public static final String MASA_PAJAK = "masaPajak";
 
     private final TaxReferenceImportRepository importRepository;
     private final DocumentService documentService;
@@ -173,11 +175,19 @@ public class TaxReferenceService {
             }
         }
         LocalDate date = date(data.get(type.getDateField()), rowNo, type.getDateField());
-        if (!YearMonth.from(date).equals(period)) {
+        data.put(type.getDateField(), date.toString());
+        if (type == TaxReferenceType.BUPOT_DITERIMA && data.containsKey(MASA_PAJAK)) {
+            // Bupot issued after its masa (issue #68): the masa pajak decides the import period, not the bupot date
+            YearMonth masa = masaPajak(data.get(MASA_PAJAK), rowNo);
+            if (!masa.equals(period)) {
+                throw new IllegalArgumentException("Baris " + rowNo + ": " + MASA_PAJAK + " " + masa
+                        + " di luar masa " + period);
+            }
+            data.put(MASA_PAJAK, masa.toString());
+        } else if (!YearMonth.from(date).equals(period)) {
             throw new IllegalArgumentException("Baris " + rowNo + ": " + type.getDateField() + " " + date
                     + " di luar masa " + period);
         }
-        data.put(type.getDateField(), date.toString());
         if (type == TaxReferenceType.BUKU_BESAR) {
             putPeriodRange(data, rowNo);
         }
@@ -219,6 +229,15 @@ public class TaxReferenceService {
             return new BigDecimal(String.valueOf(value).trim());
         } catch (NumberFormatException e) {
             throw new IllegalArgumentException("Baris " + rowNo + ": " + field + " bukan angka: " + value, e);
+        }
+    }
+
+    private static YearMonth masaPajak(Object value, int rowNo) {
+        String text = String.valueOf(value).trim();
+        try {
+            return YearMonth.parse(text);
+        } catch (DateTimeParseException e) {
+            throw new IllegalArgumentException("Baris " + rowNo + ": " + MASA_PAJAK + " bukan YYYY-MM: " + value, e);
         }
     }
 

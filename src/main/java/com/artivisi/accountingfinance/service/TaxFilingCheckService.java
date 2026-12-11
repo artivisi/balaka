@@ -436,10 +436,11 @@ public class TaxFilingCheckService {
         List<Item> items = rows.stream()
                 .sorted(Comparator.comparing((Map<String, Object> r) -> text(r, "tanggalBupot"))
                         .thenComparing(r -> text(r, NOMOR_BUPOT)))
-                .map(r -> bupotItem(r, revenue, counterpartyDetails, used)).toList();
+                .map(r -> withMasaSource(bupotItem(r, revenue, counterpartyDetails, used), r)).toList();
 
         String basis = "Buku: debit akun " + account.getAccountCode() + " masa ini. DJP: PPh bukti potong PPh 23 diterima "
-                + "(Coretax) dengan tanggal bupot masa ini; AMENDMENT menggantikan bupot bernomor sama. Per bupot: invoice "
+                + "(Coretax) dengan masaPajak masa ini, atau tanggal bupot masa ini bila masaPajak kosong; AMENDMENT "
+                + "menggantikan bupot bernomor sama. Per bupot: invoice "
                 + "dicari dari referensiNomor, lalu dari NPWP pemotong + DPP di invoice, lalu di transaksi pendapatan posted "
                 + "dengan NPWP lawan transaksi yang sama dan pendapatan = DPP; PPh seharusnya = 2% x nilai tersebut.";
         Status status;
@@ -643,6 +644,17 @@ public class TaxFilingCheckService {
         }
         return new Item(reference, bupotNumber, null, pph, null,
                 "Tidak ada invoice atau transaksi pendapatan dengan NPWP " + npwp + " dan nilai " + dpp);
+    }
+
+    /** Appends to the item note whether the bupot's masa came from masaPajak or from tanggalBupot (issue #68). */
+    private static Item withMasaSource(Item item, Map<String, Object> row) {
+        String masaPajak = text(row, TaxReferenceService.MASA_PAJAK);
+        String source = masaPajak != null
+                ? "Masa dari masaPajak " + masaPajak
+                : "Masa dari tanggalBupot " + text(row, "tanggalBupot") + " (masaPajak kosong)";
+        String note = item.note() == null ? source : item.note() + "; " + source;
+        return new Item(item.invoiceNumber(), item.documentNumber(), item.bookAmount(), item.djpAmount(),
+                item.difference(), note);
     }
 
     private static Item bupotItem(String source, String bupotNumber, BigDecimal base, BigDecimal pph, String note) {

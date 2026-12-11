@@ -89,7 +89,7 @@ class TaxFilingCheckTest extends PlaywrightTestBase {
         aprilBupot(sale);
         aprilRent();
         aprilRentReclass();
-
+        juneBupotIssuedInJuly();
     }
 
     private void marchFilings() throws Exception {
@@ -230,7 +230,8 @@ class TaxFilingCheckTest extends PlaywrightTestBase {
         assertThat(credit.get("bookAmount").decimalValue()).isEqualByComparingTo("200000");
         assertThat(credit.get("djpAmount").decimalValue()).isEqualByComparingTo("200000");
         assertThat(credit.get("items").get(0).get("note").asText())
-                .isEqualTo("Tidak ada invoice atau transaksi pendapatan dengan NPWP 0123456789012345 dan nilai 10000000");
+                .isEqualTo("Tidak ada invoice atau transaksi pendapatan dengan NPWP 0123456789012345 dan nilai 10000000; "
+                        + "Masa dari tanggalBupot 2019-03-20 (masaPajak kosong)");
 
         // An explanation closes the line without changing its status
         long openBefore = withBupot.get("openCount").asLong();
@@ -299,7 +300,8 @@ class TaxFilingCheckTest extends PlaywrightTestBase {
         assertThat(aprilCredit.get("djpAmount").decimalValue()).isEqualByComparingTo("240000");
         assertThat(aprilCredit.get("items")).hasSize(1);
         JsonNode aprilItem = aprilCredit.get("items").get(0);
-        assertThat(aprilItem.get("note").asText()).isEqualTo("Dicocokkan dari NPWP lawan transaksi dan pendapatan = DPP");
+        assertThat(aprilItem.get("note").asText()).isEqualTo("Dicocokkan dari NPWP lawan transaksi dan pendapatan = DPP; "
+                + "Masa dari tanggalBupot 2019-04-20 (masaPajak kosong)");
         assertThat(aprilItem.get("bookAmount").decimalValue()).isEqualByComparingTo("240000");
         assertThat(aprilItem.get("difference").decimalValue()).isEqualByComparingTo("0");
         assertThat(aprilItem.get("invoiceNumber").asText()).isEqualTo(transactionNumber(sale));
@@ -376,6 +378,32 @@ class TaxFilingCheckTest extends PlaywrightTestBase {
         assertThat(reclassItem.get("djpAmount").decimalValue()).isEqualByComparingTo("0");
         assertThat(reclassItem.get("difference").decimalValue()).isEqualByComparingTo("100000");
         assertThat(reclassItem.get("note").asText()).startsWith("Reklasifikasi keluar dari akun sewa 1000000");
+    }
+
+    private void juneBupotIssuedInJuly() throws Exception {
+        // Bupot for masa June issued on 8 July (#68): masaPajak, not tanggalBupot, places it in June
+        journal("2019-06-20", "Pelunasan Juni dipotong PPh 23", Map.of("1.1.26", "100000"), Map.of("1.1.10", "100000"));
+        Map<String, Object> late = bupot("BP23-2019-0006", "2019-07-08", "0098765432109876", 5000000, 100000);
+        late.put("masaPajak", "2019-06");
+
+        APIResponse intoJuly = put("/api/tax-reference/bupot-diterima?period=2019-07", reference(List.of(late)));
+        assertThat(intoJuly.status()).as(intoJuly.text()).isEqualTo(400);
+        assertThat(read(intoJuly).get("message").asText()).isEqualTo("Baris 1: masaPajak 2019-06 di luar masa 2019-07");
+        Map<String, Object> badMasa = new LinkedHashMap<>(late);
+        badMasa.put("masaPajak", "2019-6");
+        APIResponse badFormat = put("/api/tax-reference/bupot-diterima?period=2019-06", reference(List.of(badMasa)));
+        assertThat(badFormat.status()).as(badFormat.text()).isEqualTo(400);
+        assertThat(read(badFormat).get("message").asText()).isEqualTo("Baris 1: masaPajak bukan YYYY-MM: 2019-6");
+
+        APIResponse intoJune = put("/api/tax-reference/bupot-diterima?period=2019-06", reference(List.of(late)));
+        assertThat(intoJune.status()).as(intoJune.text()).isEqualTo(200);
+        JsonNode june = line(check("2019-06"), "PPH23_CREDIT");
+        assertThat(june.get("bookAmount").decimalValue()).isEqualByComparingTo("100000");
+        assertThat(june.get("djpAmount").decimalValue()).isEqualByComparingTo("100000");
+        assertThat(june.get("items")).hasSize(1);
+        assertThat(june.get("items").get(0).get("documentNumber").asText()).isEqualTo("BP23-2019-0006");
+        assertThat(june.get("items").get(0).get("note").asText()).endsWith("; Masa dari masaPajak 2019-06");
+        assertThat(status(check("2019-07"), "PPH23_CREDIT")).isEqualTo("NOT_IMPORTED");
     }
 
     private static Map<String, Object> fp01() {

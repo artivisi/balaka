@@ -60,7 +60,8 @@ public class TaxReferenceApiController {
                     + "check reads plus an optional raw object stored untouched. Required fields per type: "
                     + "faktur-*: nomorFaktur, tanggalFaktur, kodeTransaksi, dpp, ppn, status (referensi optional); "
                     + "bupot-diterima: nomorBupot, tanggalBupot, npwpPemotong, jenisPajak, dpp, pph, status "
-                    + "(referensiJenis, referensiNomor, referensiTanggal optional); buku-besar: transactionDate, "
+                    + "(referensiJenis, referensiNomor, referensiTanggal optional; masaPajak YYYY-MM optional, when present it must "
+                    + "equal period and replaces the tanggalBupot month check); buku-besar: transactionDate, "
                     + "accountingTypeCode, amount (credit +, debit -), periodCode (MMMMYYYY), revenueCode, paymentCode. "
                     + "The row date must fall in the masa. documentId links an uploaded export file.")
     @ApiResponse(responseCode = "200", description = "Imported")
