@@ -254,6 +254,17 @@
 				</includes>
 			</resource>
 		</resources>
+		<pluginManagement>
+			<plugins>
+				<!-- Pinned and called by full coordinate (org.codehaus.mojo:exec-maven-plugin:java): the exec: prefix
+				     needs plugin metadata from Maven Central, which failed CI on HTTP 429 on 2026-12-11. -->
+				<plugin>
+					<groupId>org.codehaus.mojo</groupId>
+					<artifactId>exec-maven-plugin</artifactId>
+					<version>3.8.0</version>
+				</plugin>
+			</plugins>
+		</pluginManagement>
 		<plugins>
 			<plugin>
 				<groupId>com.github.eirslett</groupId>

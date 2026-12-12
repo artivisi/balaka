@@ -99,7 +99,7 @@ jobs:
           exit 1
 
       - name: Install Playwright browsers
-        run: ./mvnw exec:java -Dexec.mainClass="com.microsoft.playwright.CLI" -Dexec.classpathScope=test -Dexec.args="install --with-deps chromium"
+        run: ./mvnw org.codehaus.mojo:exec-maven-plugin:java -Dexec.mainClass="com.microsoft.playwright.CLI" -Dexec.classpathScope=test -Dexec.args="install --with-deps chromium"
 
       - name: Run all tests with coverage
         run: ./mvnw clean verify
@@ -113,7 +113,7 @@ jobs:
       # fails on a missing screenshot or image, or a link to a missing page or anchor, so a
       # broken manual fails the build instead of being published.
       - name: Generate user manual
-        run: ./mvnw -q exec:java -Dexec.mainClass="com.artivisi.accountingfinance.manual.UserManualGenerator" -Dexec.classpathScope=test
+        run: ./mvnw -q org.codehaus.mojo:exec-maven-plugin:java -Dexec.mainClass="com.artivisi.accountingfinance.manual.UserManualGenerator" -Dexec.classpathScope=test
 
       - name: Upload user manual for GitHub Pages
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'

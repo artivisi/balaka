@@ -89,7 +89,7 @@ fi
 # Install Playwright Chromium browser with system dependencies
 echo ""
 echo "[3/4] Installing Playwright Chromium browser..."
-./mvnw exec:java \
+./mvnw org.codehaus.mojo:exec-maven-plugin:java \
     -Dexec.mainClass="com.microsoft.playwright.CLI" \
     -Dexec.classpathScope=test \
     -Dexec.args="install --with-deps chromium"
