@@ -545,7 +545,8 @@ public class UserManualGenerator {
                 new Section("dev-close-checks", "Close Checks API", "13-close-checks.md", List.of()),
                 new Section("dev-self-test", "Tax Self-Test API", "14-self-test.md", List.of()),
                 new Section("dev-bank-reconciliation", "Bank Reconciliation API", "15-bank-reconciliation.md", List.of()),
-                new Section("dev-tax-check", "Monthly Tax Check API", "16-tax-check.md", List.of())
+                new Section("dev-tax-check", "Monthly Tax Check API", "16-tax-check.md", List.of()),
+                new Section("dev-decisions", "Decision Requests API", "17-decisions.md", List.of())
             )),
 
             new SectionGroup("dev-extending", "Developer: Extending Balaka", "M11 4a2 2 0 114 0v1a1 1 0 001 1h3a1 1 0 011 1v3a1 1 0 01-1 1h-1a2 2 0 100 4h1a1 1 0 011 1v3a1 1 0 01-1 1h-3a1 1 0 01-1-1v-1a2 2 0 10-4 0v1a1 1 0 01-1 1H7a1 1 0 01-1-1v-3a1 1 0 00-1-1H4a2 2 0 110-4h1a1 1 0 001-1V7a1 1 0 011-1h3a1 1 0 001-1V4z", List.of(
