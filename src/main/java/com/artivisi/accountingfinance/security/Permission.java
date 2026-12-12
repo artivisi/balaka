@@ -28,6 +28,12 @@ public final class Permission {
     public static final String DRAFT_APPROVE = "DRAFT_APPROVE";
     public static final String DRAFT_REJECT = "DRAFT_REJECT";
 
+    // Decision requests (issue #69): VIEW sees consultant-visible requests; ANSWER answers them; MANAGE raises,
+    // revises, challenges, withdraws and completes requests, sees internal ones and answers those.
+    public static final String DECISION_VIEW = "DECISION_VIEW";
+    public static final String DECISION_ANSWER = "DECISION_ANSWER";
+    public static final String DECISION_MANAGE = "DECISION_MANAGE";
+
     // Journals
     public static final String JOURNAL_VIEW = "JOURNAL_VIEW";
     public static final String JOURNAL_CREATE = "JOURNAL_CREATE";
@@ -211,6 +217,7 @@ public final class Permission {
         return switch (role) {
             case ADMIN -> Set.of(
                 // All permissions
+                DECISION_VIEW, DECISION_MANAGE,
                 DASHBOARD_VIEW,
                 TRANSACTION_VIEW, TRANSACTION_CREATE, TRANSACTION_EDIT, TRANSACTION_POST, TRANSACTION_VOID, TRANSACTION_DELETE, TRANSACTION_PURGE,
                 DRAFT_VIEW, DRAFT_APPROVE, DRAFT_REJECT,
@@ -250,6 +257,7 @@ public final class Permission {
 
             case OWNER -> Set.of(
                 // All business features, no user management
+                DECISION_VIEW, DECISION_MANAGE,
                 DASHBOARD_VIEW,
                 TRANSACTION_VIEW, TRANSACTION_CREATE, TRANSACTION_EDIT, TRANSACTION_POST, TRANSACTION_VOID, TRANSACTION_DELETE, TRANSACTION_PURGE,
                 DRAFT_VIEW, DRAFT_APPROVE, DRAFT_REJECT,
@@ -287,6 +295,7 @@ public final class Permission {
 
             case ACCOUNTANT -> Set.of(
                 // Accounting operations and reports
+                DECISION_VIEW, DECISION_MANAGE,
                 DASHBOARD_VIEW,
                 TRANSACTION_VIEW, TRANSACTION_CREATE, TRANSACTION_EDIT, TRANSACTION_POST, TRANSACTION_VOID,
                 DRAFT_VIEW, DRAFT_APPROVE, DRAFT_REJECT,
@@ -350,6 +359,7 @@ public final class Permission {
 
             case AUDITOR -> Set.of(
                 // Read-only access to all reports
+                DECISION_VIEW,
                 DASHBOARD_VIEW,
                 TRANSACTION_VIEW,
                 DRAFT_VIEW,
@@ -381,6 +391,12 @@ public final class Permission {
                 AUDIT_LOG_VIEW,
                 OWN_PROFILE_VIEW
             );
+
+            case CONSULTANT -> {
+                Set<String> consultant = new java.util.HashSet<>(getPermissionsForRole(Role.AUDITOR));
+                consultant.add(DECISION_ANSWER);
+                yield Set.copyOf(consultant);
+            }
 
             case EMPLOYEE -> Set.of(
                 // Own payslips and profile only

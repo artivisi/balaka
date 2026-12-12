@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{layouts/main :: layout('Permintaan Keputusan', ~{::#page-title}, ~{::section}, ~{})}"
+      lang="id">
+<head>
+    <title>Permintaan Keputusan</title>
+</head>
+<body>
+    <h1 id="page-title">Permintaan Keputusan</h1>
+
+    <section class="h-full flex flex-col overflow-y-auto space-y-6" data-testid="decision-list-page">
+        <div th:if="${successMessage}" data-testid="flash-success" class="p-4 bg-green-50 border border-green-200 rounded-lg text-sm text-green-800" th:text="${successMessage}"></div>
+        <div class="flex flex-wrap items-end justify-between gap-4">
+            <form th:action="@{/decisions}" method="get" class="flex flex-wrap items-end gap-2">
+                <div>
+                    <label for="filter-status" class="block text-sm text-gray-700 mb-1">Status</label>
+                    <select id="filter-status" name="status" class="px-3 py-2 border border-gray-300 rounded-lg text-sm">
+                        <option value="">Semua</option>
+                        <option th:each="s : ${statuses}" th:value="${s.name()}" th:text="${s.indonesianName}"
+                                th:selected="${status == s}">Terbuka</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="filter-type" class="block text-sm text-gray-700 mb-1">Jenis</label>
+                    <select id="filter-type" name="type" class="px-3 py-2 border border-gray-300 rounded-lg text-sm">
+                        <option value="">Semua</option>
+                        <option th:each="t : ${types}" th:value="${t.name()}" th:text="${t.indonesianName}"
+                                th:selected="${type == t}">Pilihan jurnal</option>
+                    </select>
+                </div>
+                <button type="submit" id="btn-filter" class="px-4 py-2 text-sm text-white bg-primary-600 rounded-lg hover:bg-primary-700">Saring</button>
+            </form>
+            <a sec:authorize="hasAuthority('DECISION_MANAGE')" th:href="@{/decisions/new}" id="btn-new-decision"
+               class="px-4 py-2 text-sm font-medium text-white bg-primary-600 rounded-lg hover:bg-primary-700">Permintaan Baru</a>
+        </div>
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200">
+            <p th:if="${requests.isEmpty()}" class="p-4 text-sm text-gray-500">Belum ada permintaan.</p>
+            <table th:unless="${requests.isEmpty()}" class="w-full text-sm">
+                <thead>
+                <tr class="text-left text-xs text-gray-500 border-b border-gray-200">
+                    <th class="p-3">Judul</th><th class="p-3">Jenis</th><th class="p-3">Subjek</th>
+                    <th class="p-3">Status</th><th class="p-3">Visibilitas</th><th class="p-3">Dibuat</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="r : ${requests.content}" class="border-b border-gray-100" data-testid="decision-row" th:attr="data-id=${r.id}">
+                    <td class="p-3"><a th:href="@{/decisions/{id}(id=${r.id})}" class="text-primary-700 hover:underline" th:text="${r.title}">Judul</a></td>
+                    <td class="p-3" th:text="${r.requestType.indonesianName}">Pilihan jurnal</td>
+                    <td class="p-3" th:text="${r.subjectLabel}">TRX</td>
+                    <td class="p-3" data-testid="decision-row-status" th:text="${r.status.indonesianName}">Terbuka</td>
+                    <td class="p-3" th:text="${r.visibility.indonesianName}">Konsultan</td>
+                    <td class="p-3" th:text="${#temporals.format(r.createdAt, 'dd/MM/yyyy HH:mm')}">01/01/2026</td>
+                </tr>
+                </tbody>
+            </table>
+            <div th:if="${requests.totalPages > 1}" class="p-3 flex gap-3 text-sm">
+                <a th:if="${requests.hasPrevious()}" th:href="@{/decisions(status=${status}, type=${type}, page=${requests.number - 1})}" class="text-primary-700 hover:underline">Sebelumnya</a>
+                <span th:text="|Halaman ${requests.number + 1} dari ${requests.totalPages}|">Halaman 1 dari 2</span>
+                <a th:if="${requests.hasNext()}" th:href="@{/decisions(status=${status}, type=${type}, page=${requests.number + 1})}" class="text-primary-700 hover:underline">Berikutnya</a>
+            </div>
+        </div>
+    </section>
+</body>
+</html>

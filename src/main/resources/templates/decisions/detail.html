@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{layouts/main :: layout('Permintaan Keputusan', ~{::#page-title}, ~{::section}, ~{})}"
+      lang="id">
+<head>
+    <title>Permintaan Keputusan</title>
+</head>
+<body>
+    <h1 id="page-title" th:text="${view.request().title}">Permintaan</h1>
+
+    <section class="h-full flex flex-col overflow-y-auto space-y-6" data-testid="decision-detail-page"
+             th:with="r=${view.request()}, awaiting=${view.request().awaitingAnswer}, answered=${view.request().status.name() == 'ANSWERED'},
+                      rejected=${view.request().status.name() == 'REJECTED'}">
+        <div th:if="${successMessage}" data-testid="flash-success" class="p-4 bg-green-50 border border-green-200 rounded-lg text-sm text-green-800" th:text="${successMessage}"></div>
+        <div th:if="${errorMessage}" data-testid="flash-error" class="p-4 bg-red-50 border border-red-200 rounded-lg text-sm text-red-800" th:text="${errorMessage}"></div>
+        <a th:href="@{/decisions}" class="text-sm text-primary-700 hover:underline">Daftar permintaan</a>
+
+        <div th:if="${view.subjectChanged()}" data-testid="subject-changed" class="p-4 bg-yellow-50 border border-yellow-200 rounded-lg text-sm text-yellow-800">
+            Subjek berubah sejak permintaan dibuat. Jawaban ditolak sampai penyusun merevisi permintaan.
+        </div>
+
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
+            <dl class="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
+                <div><dt class="text-xs text-gray-500">Status</dt><dd data-testid="decision-status" th:text="${r.status.indonesianName}">Terbuka</dd></div>
+                <div><dt class="text-xs text-gray-500">Jenis</dt><dd data-testid="decision-type" th:text="${r.requestType.indonesianName}">Pilihan jurnal</dd></div>
+                <div><dt class="text-xs text-gray-500">Visibilitas</dt><dd data-testid="decision-visibility" th:text="${r.visibility.indonesianName}">Konsultan</dd></div>
+                <div><dt class="text-xs text-gray-500">Dibuat</dt><dd th:text="|${r.createdBy}, ${#temporals.format(r.createdAt, 'dd/MM/yyyy HH:mm')}|">admin</dd></div>
+                <div class="col-span-2 md:col-span-4"><dt class="text-xs text-gray-500">Subjek</dt><dd>
+                    <a data-testid="decision-subject" th:href="@{${view.subjectUrl()}}" class="text-primary-700 hover:underline" th:text="${r.subjectLabel}">TRX</a></dd></div>
+            </dl>
+        </div>
+
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-4 space-y-3">
+            <h2 class="text-sm font-semibold text-gray-900">Konteks</h2>
+            <p data-testid="decision-context" class="text-sm text-gray-800 whitespace-pre-line" th:text="${r.context}">Konteks</p>
+            <ul th:unless="${r.contextLinks.isEmpty()}" class="text-sm list-disc pl-5">
+                <li th:each="l : ${r.contextLinks}"><a data-testid="context-link" th:href="@{${l.get('url')}}" class="text-primary-700 hover:underline" th:text="${l.get('label')}">Tautan</a></li>
+            </ul>
+            <p th:if="${r.recommendation != null or r.recommendationNote != null}" data-testid="decision-recommendation" class="text-sm text-gray-700">
+                <span class="font-medium">Rekomendasi penyusun:</span>
+                <span th:if="${r.recommendation != null}" th:text="|opsi ${r.recommendation}|">opsi A</span>
+                <span th:if="${r.recommendationNote != null}" th:text="${r.recommendationNote}">alasan</span>
+            </p>
+        </div>
+
+        <div th:unless="${view.options().isEmpty()}" class="space-y-3">
+            <h2 class="text-sm font-semibold text-gray-900">Opsi</h2>
+            <div th:each="o : ${view.options()}" class="bg-white rounded-lg shadow-sm border border-gray-200 p-4 space-y-2"
+                 data-testid="decision-option" th:attr="data-key=${o.key()}">
+                <div class="flex items-center gap-2">
+                    <span class="font-semibold" data-testid="option-label" th:text="|${o.key()}. ${o.label()}|">A. Opsi</span>
+                    <span th:if="${o.recommended()}" data-testid="option-recommended" class="px-2 py-0.5 text-xs rounded-full bg-primary-100 text-primary-700">Direkomendasikan</span>
+                </div>
+                <p th:if="${o.description() != null}" class="text-sm text-gray-700 whitespace-pre-line" th:text="${o.description()}">Keterangan</p>
+                <p th:if="${o.value() != null}" class="text-sm">Nilai: <span data-testid="option-value" class="font-mono" th:text="${o.value()}">21-100-01</span></p>
+                <pre th:if="${o.data() != null}" data-testid="option-data" class="text-xs bg-gray-50 p-2 rounded overflow-x-auto" th:text="${o.data()}">{}</pre>
+                <div th:if="${o.journal() != null}" th:with="j=${o.journal()}">
+                    <p class="text-xs text-gray-500" th:text="|Jurnal ${j.transactionDate()} - ${j.description()}|">Jurnal</p>
+                    <table class="w-full text-sm mt-1" data-testid="option-journal">
+                        <thead><tr class="text-left text-xs text-gray-500 border-b"><th class="py-1">Akun</th><th class="py-1">Perlakuan fiskal</th><th class="py-1 text-right">Debit</th><th class="py-1 text-right">Kredit</th></tr></thead>
+                        <tbody>
+                        <tr th:each="l : ${j.lines()}" class="border-b border-gray-100" data-testid="journal-line" th:attr="data-account=${l.accountCode()}">
+                            <td class="py-1" th:text="|${l.accountCode()} ${l.accountName()}|">5.9.99 Beban</td>
+                            <td class="py-1" data-testid="line-fiscal" th:text="${l.fiscalTreatment() != null ? l.fiscalTreatment() : '-'}">-</td>
+                            <td class="py-1 text-right" data-testid="line-debit" th:text="${l.debit().signum() > 0 ? #numbers.formatDecimal(l.debit(), 1, 'POINT', 0, 'COMMA') : ''}">0</td>
+                            <td class="py-1 text-right" data-testid="line-credit" th:text="${l.credit().signum() > 0 ? #numbers.formatDecimal(l.credit(), 1, 'POINT', 0, 'COMMA') : ''}">0</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div th:if="${r.answerKind != null}" class="bg-white rounded-lg shadow-sm border border-gray-200 p-4 space-y-1" data-testid="decision-answer">
+            <h2 class="text-sm font-semibold text-gray-900">Jawaban</h2>
+            <p class="text-sm"><span data-testid="answer-kind" th:text="${r.answerKind.indonesianName}">Memilih opsi</span>
+                <span th:if="${r.answerOption != null}" data-testid="answer-option" th:text="|opsi ${r.answerOption}|">opsi A</span>
+                <span th:if="${r.answerValue != null}" data-testid="answer-value" class="font-mono" th:text="${r.answerValue}">nilai</span></p>
+            <p th:if="${r.answerText != null}" data-testid="answer-text" class="text-sm whitespace-pre-line" th:text="${r.answerText}">teks</p>
+            <p class="text-xs text-gray-500" th:text="|${r.answeredBy}, ${#temporals.format(r.answeredAt, 'dd/MM/yyyy HH:mm')}|">konsultan</p>
+        </div>
+
+        <div th:unless="${view.transactions().isEmpty()}" class="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
+            <h2 class="text-sm font-semibold text-gray-900 mb-2">Transaksi hasil</h2>
+            <ul class="text-sm space-y-1">
+                <li th:each="t : ${view.transactions()}" data-testid="decision-transaction" th:attr="data-status=${t.status()}, data-link=${t.linkType()}">
+                    <a th:href="@{/transactions/{id}(id=${t.transactionId()})}" class="text-primary-700 hover:underline"
+                       th:text="${t.transactionNumber() != null ? t.transactionNumber() : 'Draft ' + t.transactionDate()}">TRX</a>
+                    <span th:text="|${t.description()} (${t.status()}${t.linkType() == 'CREATED' ? ', dibuat dari jawaban' : ', ditautkan'})|">ket</span>
+                </li>
+            </ul>
+            <p th:if="${view.pendingDraft()}" data-testid="pending-draft" class="mt-2 text-xs text-gray-600">Draft menunggu diposting oleh akuntan; permintaan berstatus Dilaksanakan setelah draft diposting.</p>
+        </div>
+
+        <!-- Answer (consultant, or owner side for internal requests) -->
+        <div th:if="${view.canAnswer() and awaiting}" class="bg-white rounded-lg shadow-sm border border-gray-200 p-4 space-y-4" data-testid="answer-panel">
+            <h2 class="text-sm font-semibold text-gray-900">Jawab</h2>
+            <form th:if="${r.requestType.name() == 'JOURNAL_OPTIONS' or (r.requestType.name() == 'VALUE_CHOICE' and !view.options().isEmpty())}"
+                  th:action="@{/decisions/{id}/answer(id=${r.id})}" method="post" class="space-y-2" id="form-answer-option">
+                <input type="hidden" name="kind" value="OPTION">
+                <fieldset class="space-y-1">
+                    <legend class="text-sm text-gray-700">Pilih opsi</legend>
+                    <label th:each="o : ${view.options()}" class="flex items-center gap-2 text-sm">
+                        <input type="radio" name="option" th:value="${o.key()}" th:id="|answer-option-${o.key()}|" required>
+                        <span th:text="|${o.key()}. ${o.label()}|">A. Opsi</span>
+                    </label>
+                </fieldset>
+                <label for="answer-option-text" class="block text-sm text-gray-700">Catatan (opsional)</label>
+                <textarea id="answer-option-text" name="text" rows="2" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"></textarea>
+                <p th:if="${r.requestType.name() == 'JOURNAL_OPTIONS'}" class="text-xs text-gray-500">Opsi terpilih dibuat sebagai draft jurnal; akuntan memposting draft itu.</p>
+                <button type="submit" id="btn-answer-option" class="px-4 py-2 text-sm text-white bg-primary-600 rounded-lg hover:bg-primary-700">Pilih opsi</button>
+            </form>
+            <form th:if="${r.requestType.name() == 'VALUE_CHOICE' and r.allowTypedValue}" th:action="@{/decisions/{id}/answer(id=${r.id})}" method="post" class="space-y-2" id="form-answer-value">
+                <input type="hidden" name="kind" value="VALUE">
+                <label for="answer-value" class="block text-sm text-gray-700">Isi nilai</label>
+                <input type="text" id="answer-value" name="value" required class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
+                <label for="answer-value-text" class="block text-sm text-gray-700">Catatan (opsional)</label>
+                <textarea id="answer-value-text" name="text" rows="2" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"></textarea>
+                <button type="submit" id="btn-answer-value" class="px-4 py-2 text-sm text-white bg-primary-600 rounded-lg hover:bg-primary-700">Simpan nilai</button>
+            </form>
+            <div th:if="${r.requestType.name() == 'PROPOSAL_REVIEW'}" class="space-y-3">
+                <form th:action="@{/decisions/{id}/answer(id=${r.id})}" method="post" class="space-y-2" id="form-answer-accept">
+                    <input type="hidden" name="kind" value="ACCEPT">
+                    <label for="answer-accept-text" class="block text-sm text-gray-700">Catatan (opsional)</label>
+                    <textarea id="answer-accept-text" name="text" rows="2" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"></textarea>
+                    <button type="submit" id="btn-answer-accept" class="px-4 py-2 text-sm text-white bg-primary-600 rounded-lg hover:bg-primary-700">Terima usulan</button>
+                </form>
+                <form th:action="@{/decisions/{id}/answer(id=${r.id})}" method="post" class="space-y-2" id="form-answer-correction">
+                    <input type="hidden" name="kind" value="CORRECTION">
+                    <label for="answer-correction" class="block text-sm text-gray-700">Koreksi</label>
+                    <textarea id="answer-correction" name="text" rows="3" required class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"></textarea>
+                    <button type="submit" id="btn-answer-correction" class="px-4 py-2 text-sm text-primary-700 border border-primary-300 rounded-lg hover:bg-primary-50">Kirim koreksi</button>
+                </form>
+            </div>
+            <form th:action="@{/decisions/{id}/answer(id=${r.id})}" method="post" class="space-y-2" id="form-answer-text">
+                <input type="hidden" name="kind" value="TEXT">
+                <label for="answer-text" class="block text-sm text-gray-700">Jawaban teks</label>
+                <textarea id="answer-text" name="text" rows="3" required class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"></textarea>
+                <button type="submit" id="btn-answer-text" class="px-4 py-2 text-sm text-primary-700 border border-primary-300 rounded-lg hover:bg-primary-50">Kirim jawaban</button>
+            </form>
+            <form th:action="@{/decisions/{id}/answer(id=${r.id})}" method="post" class="space-y-2" id="form-answer-reject">
+                <input type="hidden" name="kind" value="REJECT">
+                <label for="answer-reject" class="block text-sm text-gray-700">Tolak permintaan (alasan)</label>
+                <textarea id="answer-reject" name="text" rows="2" required class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"></textarea>
+                <button type="submit" id="btn-answer-reject" class="px-4 py-2 text-sm text-red-700 border border-red-300 rounded-lg hover:bg-red-50">Tolak</button>
+            </form>
+        </div>
+
+        <!-- Preparer actions -->
+        <div th:if="${view.canManage()}" class="bg-white rounded-lg shadow-sm border border-gray-200 p-4 space-y-4" data-testid="manage-panel">
+            <h2 class="text-sm font-semibold text-gray-900">Tindak lanjut penyusun</h2>
+            <a th:if="${(awaiting or answered or rejected) and !view.pendingDraft()}" th:href="@{/decisions/{id}/edit(id=${r.id})}" id="btn-revise"
+               class="inline-block px-4 py-2 text-sm text-primary-700 border border-primary-300 rounded-lg hover:bg-primary-50">Revisi permintaan</a>
+            <form th:if="${(answered or rejected) and !view.pendingDraft()}" th:action="@{/decisions/{id}/challenge(id=${r.id})}" method="post" class="space-y-2" id="form-challenge">
+                <label for="challenge-text" class="block text-sm text-gray-700">Pertanyakan jawaban</label>
+                <textarea id="challenge-text" name="text" rows="2" required class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"></textarea>
+                <button type="submit" id="btn-challenge" class="px-4 py-2 text-sm text-primary-700 border border-primary-300 rounded-lg hover:bg-primary-50">Buka kembali</button>
+            </form>
+            <form th:if="${answered or r.status.name() == 'EXECUTED'}" th:action="@{/decisions/{id}/transactions(id=${r.id})}" method="post" class="flex items-end gap-2" id="form-link">
+                <div>
+                    <label for="link-number" class="block text-sm text-gray-700">Tautkan transaksi hasil (nomor)</label>
+                    <input type="text" id="link-number" name="transactionNumber" required class="px-3 py-2 border border-gray-300 rounded-lg text-sm">
+                </div>
+                <button type="submit" id="btn-link" class="px-4 py-2 text-sm text-primary-700 border border-primary-300 rounded-lg hover:bg-primary-50">Tautkan</button>
+            </form>
+            <form th:if="${answered and !view.pendingDraft()}" th:action="@{/decisions/{id}/complete(id=${r.id})}" method="post" class="space-y-2" id="form-complete">
+                <label for="complete-text" class="block text-sm text-gray-700">Tandai dilaksanakan (catatan pelaksanaan)</label>
+                <textarea id="complete-text" name="text" rows="2" required class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"></textarea>
+                <button type="submit" id="btn-complete" class="px-4 py-2 text-sm text-white bg-primary-600 rounded-lg hover:bg-primary-700">Selesai</button>
+            </form>
+            <form th:if="${r.status.name() != 'EXECUTED' and r.status.name() != 'WITHDRAWN' and !view.pendingDraft()}" th:action="@{/decisions/{id}/withdraw(id=${r.id})}" method="post" class="space-y-2" id="form-withdraw">
+                <label for="withdraw-text" class="block text-sm text-gray-700">Tarik permintaan (alasan)</label>
+                <textarea id="withdraw-text" name="text" rows="2" required class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"></textarea>
+                <button type="submit" id="btn-withdraw" class="px-4 py-2 text-sm text-red-700 border border-red-300 rounded-lg hover:bg-red-50">Tarik</button>
+            </form>
+        </div>
+
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-4 space-y-3">
+            <h2 class="text-sm font-semibold text-gray-900">Riwayat</h2>
+            <ol class="space-y-2 text-sm" data-testid="decision-events">
+                <li th:each="e : ${view.events()}" data-testid="decision-event" th:attr="data-type=${e.type()}" class="border-l-2 border-gray-200 pl-3">
+                    <p class="text-xs text-gray-500" th:text="|${e.typeLabel()} - ${e.createdBy()}, ${#temporals.format(e.createdAt(), 'dd/MM/yyyy HH:mm')}|">Dibuat</p>
+                    <p th:if="${e.content() != null}" class="whitespace-pre-line" data-testid="event-content" th:text="${e.content()}">isi</p>
+                </li>
+            </ol>
+            <form th:if="${view.canAnswer() or view.canManage()}" th:action="@{/decisions/{id}/comment(id=${r.id})}" method="post" class="space-y-2" id="form-comment">
+                <label for="comment-text" class="block text-sm text-gray-700">Komentar</label>
+                <textarea id="comment-text" name="text" rows="2" required class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"></textarea>
+                <button type="submit" id="btn-comment" class="px-4 py-2 text-sm text-primary-700 border border-primary-300 rounded-lg hover:bg-primary-50">Kirim komentar</button>
+            </form>
+        </div>
+    </section>
+</body>
+</html>

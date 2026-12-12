@@ -31,6 +31,11 @@ public enum Role {
     AUDITOR("Auditor", "Read-only access to reports"),
 
     /**
+     * External tax consultant - auditor read access plus answering decision requests
+     */
+    CONSULTANT("Konsultan Pajak", "Read access to the books; answers decision requests"),
+
+    /**
      * Employee - access to own payslips and profile only
      */
     EMPLOYEE("Karyawan", "Access to own payslips and profile");

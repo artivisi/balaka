@@ -604,52 +604,21 @@ public class TransactionApiService {
     public TransactionResponse createJournalEntry(JournalEntryRequest request, String username) {
         log.info("Creating free-form journal entry: description={}, lines={}",
                 request.description(), request.lines().size());
+        Transaction saved = createJournalEntryDraft(request, username, null, null);
+        log.info("Created free-form journal entry draft: id={}", saved.getId());
+        return buildTransactionResponse(saved);
+    }
 
-        // Validate each line: exactly one of debit/credit must be > 0
-        for (int i = 0; i < request.lines().size(); i++) {
-            JournalEntryRequest.JournalLineRequest line = request.lines().get(i);
-            boolean hasDebit = line.debit().compareTo(BigDecimal.ZERO) > 0;
-            boolean hasCredit = line.credit().compareTo(BigDecimal.ZERO) > 0;
-            if (hasDebit && hasCredit) {
-                throw new IllegalArgumentException(
-                        "Line " + (i + 1) + ": cannot have both debit and credit > 0");
-            }
-            if (!hasDebit && !hasCredit) {
-                throw new IllegalArgumentException(
-                        "Line " + (i + 1) + ": must have either debit or credit > 0");
-            }
-        }
-
-        // Validate balance: sum debits == sum credits
+    /**
+     * Creates a DRAFT free-form journal; sourceDocumentType/Id link it to the record it came from (e.g. a decision
+     * request, issue #69), both null for a plain journal entry.
+     */
+    public Transaction createJournalEntryDraft(JournalEntryRequest request, String username,
+                                               String sourceDocumentType, UUID sourceDocumentId) {
+        List<ChartOfAccount> accounts = validateJournalLines(request.lines());
         BigDecimal totalDebits = request.lines().stream()
                 .map(JournalEntryRequest.JournalLineRequest::debit)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
-        BigDecimal totalCredits = request.lines().stream()
-                .map(JournalEntryRequest.JournalLineRequest::credit)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-        if (totalDebits.compareTo(totalCredits) != 0) {
-            throw new IllegalArgumentException(
-                    "Journal entry is unbalanced: total debits=" + totalDebits + ", total credits=" + totalCredits);
-        }
-
-        // Validate accounts: each must exist, not be header, and be active
-        List<ChartOfAccount> accounts = new ArrayList<>();
-        for (int i = 0; i < request.lines().size(); i++) {
-            JournalEntryRequest.JournalLineRequest line = request.lines().get(i);
-            ChartOfAccount account = chartOfAccountRepository.findById(line.accountId())
-                    .orElseThrow(() -> new IllegalArgumentException(
-                            "Account not found: " + line.accountId()));
-            if (Boolean.TRUE.equals(account.getIsHeader())) {
-                throw new IllegalArgumentException(
-                        "Line " + (i + 1) + ": account '" + account.getAccountCode()
-                                + "' is a header account and cannot be used in journal entries");
-            }
-            if (!Boolean.TRUE.equals(account.getActive())) {
-                throw new IllegalArgumentException(
-                        "Line " + (i + 1) + ": account '" + account.getAccountCode() + "' is inactive");
-            }
-            accounts.add(account);
-        }
 
         // Look up "Jurnal Manual" template
         JournalTemplate template = journalTemplateRepository
@@ -667,6 +636,8 @@ public class TransactionApiService {
         transaction.setNotes(request.category());
         transaction.setClosingEntry("CLOSING".equals(request.category()));
         transaction.setCreatedBy(username);
+        transaction.setSourceDocumentType(sourceDocumentType);
+        transaction.setSourceDocumentId(sourceDocumentId);
 
         // Create JournalEntry per line (pre-created, journalNumber deferred to posting)
         for (int i = 0; i < request.lines().size(); i++) {
@@ -679,10 +650,69 @@ public class TransactionApiService {
             transaction.addJournalEntry(entry);
         }
 
-        Transaction saved = transactionService.saveDirectly(transaction);
-        log.info("Created free-form journal entry draft: id={}", saved.getId());
+        return transactionService.saveDirectly(transaction);
+    }
 
-        return buildTransactionResponse(saved);
+    /**
+     * Validates free-form journal lines: exactly one of debit/credit above zero per line, debits equal credits, each
+     * account exists, is not a header and is active. Returns the accounts in line order.
+     */
+    public List<ChartOfAccount> validateJournalLines(List<JournalEntryRequest.JournalLineRequest> lines) {
+        if (lines == null || lines.size() < 2) {
+            throw new IllegalArgumentException("At least 2 journal lines are required");
+        }
+        // Validate each line: exactly one of debit/credit must be > 0
+        for (int i = 0; i < lines.size(); i++) {
+            JournalEntryRequest.JournalLineRequest line = lines.get(i);
+            if (line.accountId() == null || line.debit() == null || line.credit() == null) {
+                throw new IllegalArgumentException("Line " + (i + 1) + ": accountId, debit and credit are required");
+            }
+            if (line.debit().signum() < 0 || line.credit().signum() < 0) {
+                throw new IllegalArgumentException("Line " + (i + 1) + ": debit and credit cannot be negative");
+            }
+            boolean hasDebit = line.debit().compareTo(BigDecimal.ZERO) > 0;
+            boolean hasCredit = line.credit().compareTo(BigDecimal.ZERO) > 0;
+            if (hasDebit && hasCredit) {
+                throw new IllegalArgumentException(
+                        "Line " + (i + 1) + ": cannot have both debit and credit > 0");
+            }
+            if (!hasDebit && !hasCredit) {
+                throw new IllegalArgumentException(
+                        "Line " + (i + 1) + ": must have either debit or credit > 0");
+            }
+        }
+
+        // Validate balance: sum debits == sum credits
+        BigDecimal totalDebits = lines.stream()
+                .map(JournalEntryRequest.JournalLineRequest::debit)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal totalCredits = lines.stream()
+                .map(JournalEntryRequest.JournalLineRequest::credit)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        if (totalDebits.compareTo(totalCredits) != 0) {
+            throw new IllegalArgumentException(
+                    "Journal entry is unbalanced: total debits=" + totalDebits + ", total credits=" + totalCredits);
+        }
+
+        // Validate accounts: each must exist, not be header, and be active
+        List<ChartOfAccount> accounts = new ArrayList<>();
+        for (int i = 0; i < lines.size(); i++) {
+            JournalEntryRequest.JournalLineRequest line = lines.get(i);
+            ChartOfAccount account = chartOfAccountRepository.findById(line.accountId())
+                    .orElseThrow(() -> new IllegalArgumentException(
+                            "Account not found: " + line.accountId()));
+            if (Boolean.TRUE.equals(account.getIsHeader())) {
+                throw new IllegalArgumentException(
+                        "Line " + (i + 1) + ": account '" + account.getAccountCode()
+                                + "' is a header account and cannot be used in journal entries");
+            }
+            if (!Boolean.TRUE.equals(account.getActive())) {
+                throw new IllegalArgumentException(
+                        "Line " + (i + 1) + ": account '" + account.getAccountCode() + "' is inactive");
+            }
+            accounts.add(account);
+        }
+        return accounts;
     }
 
     /**

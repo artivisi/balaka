@@ -59,6 +59,7 @@ Indonesian accounting application for small businesses. Spring Boot 4.1 + Thymel
 - **Production guards (PR #55):** ✅ Complete (startup fails under the `production` profile without an encryption key, with the seeded admin, or with an empty users table and setup disabled; `deploy.yml` migrates in bootstrap mode and rolls back to the previous release on a failed step)
 - **Monthly tax check (issue #67):** ✅ Complete (`reportedLines` per SPT line on `/api/tax-filings`, `PPH25` filing type, Coretax lists via `/api/tax-reference/{type}` with raw rows and optional export file, `/api/close-checks/tax-filings` + `/reports/tax-check` with per-masa explanations, `PREPAID_PPH25` account role, `app.tax-check.tolerance`, V027; 2026.12.1: `PPH4A2_SEWA` line with roles `RENT_PPH42`/`PREPAID_RENT_PPH42`, FP03 on harga jual, PPh 23 bupot matched by counterparty NPWP + DPP, bupot AMENDMENT/duplicate collapse, V028)
 - **Access cleanup 2026-11-20:** ✅ Complete (OpenAPI spec and Swagger UI require a Bearer token or login; EMPLOYEE lands on `/self-service/payslips` with a Layanan Mandiri menu; client/vendor search require `CLIENT_VIEW`/`VENDOR_VIEW`)
+- **Decision requests (issue #69, first part):** 🔄 In progress (`/decisions` + `/api/decisions`, types JOURNAL_OPTIONS/PROPOSAL_REVIEW/VALUE_CHOICE/FREE_TEXT, role `CONSULTANT`, chosen journal option → DRAFT linked via `source_document_type=DECISION_REQUEST`, posting it → EXECUTED, subject fingerprint blocks stale answers, scopes `decisions:read`/`decisions:write`, V029; bundles, rulings, amendments, notifications pending; see `docs/developer-guide/api/17-decisions.md`)
 - See `docs/06-implementation-plan.md` for full plan
 
 ## Key Files
@@ -78,7 +79,7 @@ Indonesian accounting application for small businesses. Spring Boot 4.1 + Thymel
 | Services | `src/main/java/.../service/` |
 | Controllers | `src/main/java/.../controller/` |
 | Templates | `src/main/resources/templates/` |
-| Migrations (Production) | `src/main/resources/db/migration/` (V001-V018, V021-V028) |
+| Migrations (Production) | `src/main/resources/db/migration/` (V001-V018, V021-V029) |
 | Test Migrations (Integration) | `src/test/resources/db/test/integration/` (V800, V900-V917) |
 | Industry Seed Packs | `industry-seed/{it-service,online-seller,coffee-shop,campus}/` (loaded via DataImportService) |
 | API Reference (developer) | `docs/developer-guide/api/*.md` |
@@ -167,7 +168,7 @@ failures indistinguishable from real ones; `run-tests.sh` flags it, and
 ## Database
 
 - PostgreSQL via Testcontainers (tests)
-- Production migrations: V001-V018, V021-V028 (V001 security, V002 core schema, V003 feature schema, V004 seed data, V005 tax filing register, V006 API scope columns widened + new scopes for existing device tokens, V007 journal_entries.line_order, V008 fiscal treatment + benefit-in-kind, V009 withholding, V010 sales tax chain, V011 payroll bonus/THR, V012 fixed-asset register, V013 evidence completeness, V014 period close checks, V015 tax self-test, V016 tax audit workspace, V017 Coretax tax object code remap, V018 company_bank_accounts.account_number widened for encryption, V021 TOTP MFA (#60), V022 user credentials: forced change flag, credentials_changed_at, case-insensitive unique email, password_reset_tokens; V023 `chart_of_accounts.is_cash_bank` + `cash_bank_source` (#56), V024 alert events one open per rule (#65), V025 fiscal adjustment links + transaction fiscal flags (#66), V026 payroll payments (#63), V027 monthly tax check (#67), V028 `PREPAID_RENT_PPH42` self-test role (#67); V019-V020 unused; the next migration is V029)
+- Production migrations: V001-V018, V021-V028 (V001 security, V002 core schema, V003 feature schema, V004 seed data, V005 tax filing register, V006 API scope columns widened + new scopes for existing device tokens, V007 journal_entries.line_order, V008 fiscal treatment + benefit-in-kind, V009 withholding, V010 sales tax chain, V011 payroll bonus/THR, V012 fixed-asset register, V013 evidence completeness, V014 period close checks, V015 tax self-test, V016 tax audit workspace, V017 Coretax tax object code remap, V018 company_bank_accounts.account_number widened for encryption, V021 TOTP MFA (#60), V022 user credentials: forced change flag, credentials_changed_at, case-insensitive unique email, password_reset_tokens; V023 `chart_of_accounts.is_cash_bank` + `cash_bank_source` (#56), V024 alert events one open per rule (#65), V025 fiscal adjustment links + transaction fiscal flags (#66), V026 payroll payments (#63), V027 monthly tax check (#67), V028 `PREPAID_RENT_PPH42` self-test role (#67); V029 decision requests (#69, not yet on production); V019-V020 unused; the next migration is V030)
 - **Migration caveat:** Modifying already-applied migrations requires manual schema fix on production + checksum update in `flyway_schema_history`. See `docs/03-operations-guide.md` Troubleshooting section.
 - Test data:
   - Functional tests: NO migrations - all data loaded via `@TestConfiguration` initializers from industry-seed/ packs

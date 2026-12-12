@@ -127,6 +127,9 @@
                                 Simpan
                             </button>
                         </form>
+                        <a sec:authorize="hasAuthority('DECISION_MANAGE')" data-testid="btn-ask-consultant"
+                           th:href="@{/decisions/new(subjectType='TAX_CHECK_LINE', subjectRef=|${check.period()}/${row.code().name()}|)}"
+                           class="inline-block mt-2 text-sm text-primary-700 hover:underline">Ajukan ke konsultan</a>
                     </div>
                 </div>
             </th:block>

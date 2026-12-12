@@ -1010,6 +1010,43 @@ PUT /api/close-checks/tax-filings/PPN_DPP/explanation?period=2026-03
 
 Baris dengan penjelasan tetap berstatus `DIFFERENCE` dan tidak lagi dihitung sebagai `open`.
 
+### Permintaan Keputusan Konsultan
+
+Pertanyaan untuk konsultan pajak diajukan lewat API beserta opsi jawabannya. Konsultan menjawab di aplikasi web (menu Pembelian → Permintaan Keputusan). Opsi jurnal yang dipilih menjadi draft transaksi; akuntan memposting draft itu, lalu status permintaan menjadi `EXECUTED`. Rincian field dan aturan: [Decision Requests API](../developer-guide/api/17-decisions.md).
+
+1. Ajukan permintaan terhadap satu subjek (transaksi, akun, baris pemeriksaan pajak bulanan, koreksi fiskal, atau SPT):
+
+```bash
+POST /api/decisions
+{"type": "JOURNAL_OPTIONS", "subjectType": "TRANSACTION", "subjectId": "<uuid>",
+ "visibility": "CONSULTANT", "title": "Kredit PPh 23 tanpa bukti potong",
+ "context": "Pelunasan dipotong 2%, pembayar orang pribadi tidak menerbitkan bupot.",
+ "recommendation": "A",
+ "options": [
+   {"label": "Hapus ke beban tidak dapat dikurangkan",
+    "journal": {"transactionDate": "2026-03-31", "description": "Hapus kredit PPh 23",
+                "lines": [{"accountId": "<5.8.04>", "debit": 120000, "credit": 0},
+                          {"accountId": "<1.1.26>", "debit": 0, "credit": 120000}]}},
+   {"label": "Tagih ke pelanggan", "journal": {"...": "..."}}]}
+```
+
+Jenis lain: `PROPOSAL_REVIEW` (satu usulan berisi `journal` atau `data`), `VALUE_CHOICE` (opsi `value`, `allowTypedValue` wajib diisi), `FREE_TEXT` (tanpa opsi). Subjek baris pemeriksaan pajak diisi lewat `subjectRef`, misalnya `2026-10/PPH23_CREDIT`. Saat permintaan dibuat, jurnal setiap opsi harus seimbang, menggunakan akun detail yang aktif, dan bertanggal paling lambat hari ini di periode fiskal yang terbuka.
+
+2. Baca jawaban dan tindak lanjuti:
+
+```bash
+GET /api/decisions?status=ANSWERED&page=0&size=50
+GET /api/decisions/<id>
+# → answer.kind (OPTION/VALUE/ACCEPT/CORRECTION/TEXT/REJECT), answer.value, answer.text,
+#   transactions[] (draft dari jawaban: linkType CREATED), pendingDraft, events[]
+```
+
+- Jawaban dengan draft: posting draft melalui `POST /api/transactions/<id>/post`; status permintaan menjadi `EXECUTED`.
+- Jawaban tanpa draft (teks, nilai, koreksi, usulan `data`): kerjakan jawabannya, tautkan transaksi hasil dengan `POST /api/decisions/<id>/transactions {"transactionId": "..."}`, lalu `POST /api/decisions/<id>/complete {"text": "catatan pelaksanaan"}`.
+- Koreksi atau jawaban yang belum tepat: revisi opsi dengan `PUT /api/decisions/<id>`, atau buka kembali dengan `POST /api/decisions/<id>/challenge {"text": "..."}`.
+
+Jawaban ditolak bila subjek berubah sejak permintaan dibuat (`subject.changed: true`); revisi permintaan agar subjek dibaca ulang. Selama draft dari jawaban belum diposting, revisi, `challenge`, dan `withdraw` ditolak dengan `409`.
+
 ---
 
 ## Tagihan Vendor (Bills)
@@ -1735,6 +1772,10 @@ Lihat [Withholding API](../developer-guide/api/10-withholding.md). Pembayaran da
 ### Pemeriksaan Pajak Bulanan (scope: `tax-filings:*`, `close-checks:read`)
 
 Lihat [Monthly Tax Check API](../developer-guide/api/16-tax-check.md). Impor Coretax dan penjelasan memerlukan `tax-filings:write`; hasil pemeriksaan memerlukan `close-checks:read`.
+
+### Permintaan Keputusan Konsultan (scope: `decisions:read`, `decisions:write`)
+
+Lihat [Decision Requests API](../developer-guide/api/17-decisions.md). Konsultan (peran `CONSULTANT`) menjawab di aplikasi web; API melayani penyusun.
 
 ### Rantai Pajak Penjualan (scope: `sales-tax-chain:*`)
 
