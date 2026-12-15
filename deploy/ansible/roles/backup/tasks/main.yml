@@ -9,6 +9,19 @@
       telegram_admin_chat_id, or backup_notification_enabled with backup_notification_url.
       Without one a failing backup stays silent (issue #36).
 
+- name: Require the Google Drive login and an explicit choice of OAuth client
+  ansible.builtin.assert:
+    that:
+      - backup_gdrive_client_id is defined
+      - backup_gdrive_client_secret is defined
+      - (backup_gdrive_client_id | length > 0) == (backup_gdrive_client_secret | length > 0)
+      - backup_gdrive_token is defined and backup_gdrive_token | length > 0
+    fail_msg: >-
+      Set backup_gdrive_token, backup_gdrive_client_id and backup_gdrive_client_secret. Set both client
+      values to "" to use rclone's shared OAuth client, whose quota is used by every rclone user.
+    quiet: true
+  when: backup_gdrive_enabled | default(false)
+
 - name: Create scripts directory
   ansible.builtin.file:
     path: "/opt/{{ app_name }}/scripts"

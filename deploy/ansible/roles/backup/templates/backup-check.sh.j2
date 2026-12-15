@@ -60,7 +60,7 @@ if [ "${BACKUP_GDRIVE_ENABLED}" = "true" ]; then
 fi
 
 trap - ERR
-if [ "${#PROBLEMS[@]}" -gt 0 ]; then
+if [ "${{ '{#' }}PROBLEMS[@]}" -gt 0 ]; then
     MESSAGE=$(printf '%s; ' "${PROBLEMS[@]}")
     fail "${MESSAGE%; } (limit ${BACKUP_MAX_AGE_HOURS}h)"
 fi

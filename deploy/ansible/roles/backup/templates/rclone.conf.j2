@@ -6,11 +6,16 @@
 type = b2
 account = {{ backup_b2_account_id }}
 key = {{ backup_b2_application_key }}
+hard_delete = true
 {% endif %}
 
 {% if backup_gdrive_enabled | default(false) %}
 [gdrive]
 type = drive
+{% if backup_gdrive_client_id | length > 0 %}
+client_id = {{ backup_gdrive_client_id }}
+client_secret = {{ backup_gdrive_client_secret }}
+{% endif %}
 scope = drive.file
 token = {{ backup_gdrive_token }}
 {% endif %}

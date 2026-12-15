@@ -172,6 +172,11 @@ backup_b2_enabled: false
 
 # Google Drive Archive (optional - monthly encrypted archive)
 backup_gdrive_enabled: false
+# OAuth client of type "Desktop app", from a Google Cloud project with the Google Drive API enabled.
+# The token must come from this same client.
+# Set both to "" to use rclone's shared client (unreliable quota, limited further from 2027-04-01).
+# backup_gdrive_client_id: "....apps.googleusercontent.com"
+# backup_gdrive_client_secret: "..."
 # backup_gdrive_token: '{"access_token":"...","token_type":"Bearer","refresh_token":"...","expiry":"..."}'
 # backup_gdrive_folder: "accounting-backup"
 # backup_gdrive_retention_months: 12
