@@ -6,6 +6,15 @@ app_port: 10000
 # Domain
 app_domain: akunting.example.com
 
+# Host Hardening (roles/hardening). Required: the role has no defaults.
+# The deploy user must log in with an SSH key; password login is disabled.
+ssh_permit_root_login: "no"          # "no" or "prohibit-password" (quote it)
+ssh_max_auth_tries: 4
+fail2ban_maxretry: 5
+fail2ban_findtime: "10m"
+fail2ban_bantime: "1h"
+journald_system_max_use: "500M"
+
 # Database Configuration
 postgresql_version: "18"
 db_name: accountingdb

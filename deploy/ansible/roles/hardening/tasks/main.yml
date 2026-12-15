@@ -1,0 +1,206 @@
+---
+# Host hardening. Installs no application component; runs alone through harden.yml
+# and first in site.yml. Every setting is required: there are no role defaults.
+
+- name: Validate hardening settings
+  ansible.builtin.fail:
+    msg: "{{ item }} is not set. Set it in group_vars/all.yml (see group_vars/all.yml.example)."
+  when: lookup('ansible.builtin.vars', item, default='') | string | trim | length == 0
+  loop:
+    - ssh_permit_root_login
+    - ssh_max_auth_tries
+    - fail2ban_maxretry
+    - fail2ban_findtime
+    - fail2ban_bantime
+    - journald_system_max_use
+
+- name: Validate ssh_permit_root_login
+  ansible.builtin.fail:
+    msg: "ssh_permit_root_login must be 'no' or 'prohibit-password', got '{{ ssh_permit_root_login }}'. Quote it: unquoted no is a YAML boolean."
+  when: ssh_permit_root_login not in ['no', 'prohibit-password']
+
+- name: Install hardening packages
+  ansible.builtin.apt:
+    name:
+      - fail2ban
+      - python3-systemd
+      - ufw
+      - unattended-upgrades
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+# --- SSH --------------------------------------------------------------------
+
+- name: Identify the deploy user
+  ansible.builtin.command: id -un
+  become: false
+  register: hardening_deploy_user
+  changed_when: false
+  check_mode: false
+
+- name: Count the public keys of the deploy user
+  ansible.builtin.shell:
+    cmd: ssh-keygen -l -f ~/.ssh/authorized_keys | wc -l
+    executable: /bin/bash
+  become: false
+  register: hardening_deploy_keys
+  changed_when: false
+  check_mode: false
+
+- name: Refuse to disable password login while the deploy user has no valid key
+  ansible.builtin.fail:
+    msg: >-
+      {{ hardening_deploy_user.stdout }} has no valid key in ~/.ssh/authorized_keys on
+      {{ inventory_hostname }}. Disabling PasswordAuthentication would lock the deploy user out.
+  when: hardening_deploy_keys.stdout | int == 0
+
+- name: Refuse PermitRootLogin no while Ansible connects as root
+  ansible.builtin.fail:
+    msg: "Ansible connects as root and ssh_permit_root_login is 'no'; connect as a sudo user instead."
+  when:
+    - hardening_deploy_user.stdout == 'root'
+    - ssh_permit_root_login == 'no'
+
+- name: Install sshd hardening drop-in
+  # 00- sorts before cloud-init's 50-cloud-init.conf; sshd keeps the first value it reads.
+  ansible.builtin.template:
+    src: sshd-hardening.conf.j2
+    dest: /etc/ssh/sshd_config.d/00-hardening.conf
+    owner: root
+    group: root
+    mode: "0644"
+    validate: /usr/sbin/sshd -t -f %s
+  notify: Reload sshd
+
+- name: Validate the complete sshd configuration
+  ansible.builtin.command: /usr/sbin/sshd -t
+  changed_when: false
+
+- name: Read the effective sshd configuration
+  ansible.builtin.command: /usr/sbin/sshd -T
+  register: hardening_sshd_effective
+  changed_when: false
+  check_mode: false
+
+- name: Fail when another sshd setting overrides the drop-in
+  ansible.builtin.assert:
+    that:
+      - "'passwordauthentication no' in hardening_sshd_effective.stdout_lines"
+      - "'kbdinteractiveauthentication no' in hardening_sshd_effective.stdout_lines"
+    fail_msg: "sshd still allows password login; check /etc/ssh/sshd_config and /etc/ssh/sshd_config.d/."
+
+# --- Firewall ---------------------------------------------------------------
+
+- name: Allow SSH, HTTP, HTTPS
+  community.general.ufw:
+    rule: allow
+    port: "{{ item }}"
+    proto: tcp
+  loop: ["22", "80", "443"]
+
+- name: Allow outgoing by default
+  community.general.ufw:
+    direction: outgoing
+    policy: allow
+
+- name: Deny incoming by default and enable ufw
+  community.general.ufw:
+    state: enabled
+    direction: incoming
+    policy: deny
+
+- name: Configure fail2ban sshd jail
+  ansible.builtin.template:
+    src: fail2ban-sshd.local.j2
+    dest: /etc/fail2ban/jail.d/sshd.local
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart fail2ban
+
+- name: Enable fail2ban
+  ansible.builtin.systemd:
+    name: fail2ban
+    state: started
+    enabled: true
+
+# --- Unattended upgrades ----------------------------------------------------
+
+- name: Enable periodic apt update and unattended-upgrade
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/20auto-upgrades
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "1";
+
+- name: Restrict unattended-upgrades to the security pocket, no automatic reboot
+  # PGDG and Azul are excluded: PostgreSQL and JDK upgrades are operator actions.
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/52hardening-unattended-upgrades
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      #clear Unattended-Upgrade::Allowed-Origins;
+      #clear Unattended-Upgrade::Origins-Pattern;
+      Unattended-Upgrade::Allowed-Origins {
+          "${distro_id}:${distro_codename}-security";
+          "${distro_id}ESMApps:${distro_codename}-apps-security";
+          "${distro_id}ESM:${distro_codename}-infra-security";
+      };
+      Unattended-Upgrade::Automatic-Reboot "false";
+
+# --- Kernel -----------------------------------------------------------------
+
+- name: Install sysctl hardening
+  ansible.builtin.template:
+    src: sysctl-hardening.conf.j2
+    dest: /etc/sysctl.d/90-hardening.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Apply sysctl
+
+- name: Disable unused kernel modules with known local privilege escalations
+  # esp4, esp6, rxrpc: CVE-2026-43284, CVE-2026-43500. algif_aead: CVE-2026-31431.
+  # esp4/esp6 are IPsec; a host that terminates IPsec must not use this role.
+  ansible.builtin.copy:
+    dest: /etc/modprobe.d/hardening.conf
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      {% for module in ['esp4', 'esp6', 'rxrpc', 'algif_aead'] %}
+      blacklist {{ module }}
+      install {{ module }} /bin/false
+      {% endfor %}
+
+# --- Journald ---------------------------------------------------------------
+
+- name: Create journald drop-in directory
+  ansible.builtin.file:
+    path: /etc/systemd/journald.conf.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Persist the journal and limit its size
+  ansible.builtin.copy:
+    dest: /etc/systemd/journald.conf.d/90-hardening.conf
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      [Journal]
+      Storage=persistent
+      Compress=yes
+      SystemMaxUse={{ journald_system_max_use }}
+  notify: Restart journald
+
+- name: Apply hardening before the next role
+  ansible.builtin.meta: flush_handlers

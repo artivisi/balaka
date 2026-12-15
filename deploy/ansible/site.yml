@@ -36,6 +36,7 @@
         admin_password_bcrypt: "{{ admin_password_plain | password_hash('bcrypt', rounds=10) }}"
 
   roles:
+    - hardening
     - common
     - postgresql
     - app

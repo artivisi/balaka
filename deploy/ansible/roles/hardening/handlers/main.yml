@@ -1,0 +1,19 @@
+---
+- name: Reload sshd
+  # Ubuntu may run sshd through ssh.socket; reload only when ssh.service is active.
+  ansible.builtin.command: systemctl try-reload-or-restart ssh.service
+  changed_when: true
+
+- name: Restart fail2ban
+  ansible.builtin.systemd:
+    name: fail2ban
+    state: restarted
+
+- name: Apply sysctl
+  ansible.builtin.command: sysctl --system
+  changed_when: true
+
+- name: Restart journald
+  ansible.builtin.systemd:
+    name: systemd-journald
+    state: restarted

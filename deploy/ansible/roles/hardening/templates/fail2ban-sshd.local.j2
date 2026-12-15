@@ -1,0 +1,7 @@
+# Managed by Ansible (roles/hardening).
+[sshd]
+enabled = true
+backend = systemd
+maxretry = {{ fail2ban_maxretry }}
+findtime = {{ fail2ban_findtime }}
+bantime = {{ fail2ban_bantime }}

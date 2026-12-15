@@ -1,0 +1,9 @@
+# Managed by Ansible (roles/hardening).
+PubkeyAuthentication yes
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PermitEmptyPasswords no
+PermitRootLogin {{ ssh_permit_root_login }}
+X11Forwarding no
+MaxAuthTries {{ ssh_max_auth_tries }}
+LoginGraceTime 30

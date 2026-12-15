@@ -1,0 +1,10 @@
+---
+# Host hardening only. Installs no application component.
+# Usage: ansible-playbook -i inventory.ini harden.yml
+
+- name: Harden host
+  hosts: accounting
+  become: true
+
+  roles:
+    - hardening
