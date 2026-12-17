@@ -24,6 +24,17 @@ alert() {
     local host
     host=$(hostname -f 2>/dev/null || hostname)
 
+    if [ "${ALERT_EMAIL_ENABLED}" = "true" ]; then
+        # The SMTP server authorises this host by IP address; the URL path is the EHLO name.
+        if ! printf 'From: %s\r\nTo: %s\r\nSubject: BACKUP FAILED %s [%s]\r\nDate: %s\r\nMessage-ID: <%s@%s>\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nHost: %s\r\nJob: %s\r\n\r\n%s\r\n' \
+                "${ALERT_EMAIL_FROM}" "${ALERT_EMAIL_TO}" "${APP_NAME}" "${LOG_PREFIX}" "$(LC_ALL=C date -R)" \
+                "$(cat /proc/sys/kernel/random/uuid)" "${ALERT_EMAIL_FROM#*@}" "${host}" "${LOG_PREFIX}" "${message}" \
+                | curl -sS --max-time 60 --ssl-reqd --url "${ALERT_SMTP_URL}" \
+                    --mail-from "${ALERT_EMAIL_FROM}" --mail-rcpt "${ALERT_EMAIL_TO}" -T - 2>>"${LOG_FILE}"; then
+            log "ERROR: Email alert could not be sent"
+        fi
+    fi
+
     if [ "${ALERT_TELEGRAM_ENABLED}" = "true" ]; then
         if ! curl -sS --max-time 30 -o /dev/null -w '%{http_code}' \
                 "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \

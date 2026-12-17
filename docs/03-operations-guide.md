@@ -326,7 +326,7 @@ on:
 
 ### Failure Alerts
 
-Every backup job sends an alert and exits non-zero on failure. The role requires an alert channel and fails without one: Telegram (`telegram_bot_enabled` + `telegram_admin_chat_id`) and/or a webhook (`backup_notification_enabled` + `backup_notification_url`).
+Every backup job sends an alert and exits non-zero on failure. The role requires an alert channel and fails without one: email (`backup_alert_email_enabled` + `backup_alert_smtp_host`, `backup_alert_smtp_port`, `backup_alert_email_from`, `backup_alert_email_to`), Telegram (`telegram_bot_enabled` + `telegram_admin_chat_id`) and/or a webhook (`backup_notification_enabled` + `backup_notification_url`).
 
 | Job | Fails and alerts when |
 |-----|-----------------------|

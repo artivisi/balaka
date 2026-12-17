@@ -4,10 +4,21 @@
     that:
       - (telegram_bot_enabled | default(false) and telegram_admin_chat_id is defined)
         or (backup_notification_enabled | default(false) and backup_notification_url is defined)
+        or (backup_alert_email_enabled | default(false))
     fail_msg: >-
-      Backup failures need an alert channel: set telegram_bot_enabled with
+      Backup failures need an alert channel: set backup_alert_email_enabled, or telegram_bot_enabled with
       telegram_admin_chat_id, or backup_notification_enabled with backup_notification_url.
       Without one a failing backup stays silent (issue #36).
+
+- name: Require every email alert setting
+  ansible.builtin.assert:
+    that:
+      - backup_alert_smtp_host is defined
+      - backup_alert_smtp_port is defined
+      - backup_alert_email_from is defined
+      - backup_alert_email_to is defined
+    quiet: true
+  when: backup_alert_email_enabled | default(false)
 
 - name: Require the Google Drive login and an explicit choice of OAuth client
   ansible.builtin.assert:

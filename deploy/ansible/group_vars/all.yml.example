@@ -184,6 +184,13 @@ backup_gdrive_enabled: false
 # backup_gdrive_cron_minute: "0"
 
 # Backup Notification (optional - webhook URL)
+# By email, through an SMTP server that authorises this host by IP address (e.g. Google Workspace SMTP relay):
+backup_alert_email_enabled: false
+# backup_alert_smtp_host: "smtp-relay.gmail.com"
+# backup_alert_smtp_port: 587
+# backup_alert_email_from: "noreply@example.com"
+# backup_alert_email_to: "admin@example.com"
+# By HTTP POST:
 backup_notification_enabled: false
 # backup_notification_url: "https://hooks.example.com/backup"
 

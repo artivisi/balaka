@@ -36,6 +36,12 @@ RCLONE_GDRIVE_REMOTE="gdrive"
 BACKUP_MAX_AGE_HOURS={{ backup_max_age_hours | default(26) }}
 
 # Failure alerts (at least one channel is required; the role fails otherwise)
+ALERT_EMAIL_ENABLED={{ 'true' if backup_alert_email_enabled | default(false) else 'false' }}
+{% if backup_alert_email_enabled | default(false) %}
+ALERT_SMTP_URL="smtp://{{ backup_alert_smtp_host }}:{{ backup_alert_smtp_port }}/{{ app_domain }}"
+ALERT_EMAIL_FROM="{{ backup_alert_email_from }}"
+ALERT_EMAIL_TO="{{ backup_alert_email_to }}"
+{% endif %}
 ALERT_TELEGRAM_ENABLED={{ 'true' if (telegram_bot_enabled | default(false)) and telegram_admin_chat_id is defined else 'false' }}
 {% if (telegram_bot_enabled | default(false)) and telegram_admin_chat_id is defined %}
 TELEGRAM_BOT_TOKEN="{{ telegram_bot_token }}"
