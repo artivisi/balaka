@@ -78,17 +78,19 @@ public class BpjsCalculationService {
      * Calculate all BPJS contributions for an employee.
      *
      * @param baseSalary The employee's base salary for BPJS calculation
-     * @param jkkRiskClass JKK risk class (1-5), defaults to 1 if null
+     * @param jkkRiskClass JKK risk class (1-5), required
      * @param period Payroll period, selects the JP wage ceiling
      * @return BpjsCalculationResult containing all contributions
      */
     public BpjsCalculationResult calculate(BigDecimal baseSalary, Integer jkkRiskClass, YearMonth period) {
+        if (jkkRiskClass == null || jkkRiskClass < 1 || jkkRiskClass > 5) {
+            throw new IllegalArgumentException("Kelas risiko JKK harus 1-5: " + jkkRiskClass);
+        }
         if (baseSalary == null || baseSalary.compareTo(BigDecimal.ZERO) <= 0) {
             return BpjsCalculationResult.zero();
         }
 
-        int riskClass = (jkkRiskClass != null && jkkRiskClass >= 1 && jkkRiskClass <= 5)
-            ? jkkRiskClass : 1;
+        int riskClass = jkkRiskClass;
 
         // BPJS Kesehatan - apply ceiling
         BigDecimal kesehatanBase = baseSalary.min(BPJS_KESEHATAN_CEILING);
@@ -161,7 +163,7 @@ public class BpjsCalculationService {
             case 3 -> BPJS_JKK_RATE_CLASS_3;
             case 4 -> BPJS_JKK_RATE_CLASS_4;
             case 5 -> BPJS_JKK_RATE_CLASS_5;
-            default -> BPJS_JKK_RATE_CLASS_1;
+            default -> throw new IllegalArgumentException("Kelas risiko JKK harus 1-5: " + riskClass);
         };
     }
 

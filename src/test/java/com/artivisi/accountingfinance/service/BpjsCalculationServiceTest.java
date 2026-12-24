@@ -73,8 +73,8 @@ class BpjsCalculationServiceTest {
     class BpjsJkkCalculation {
 
         @Test
-        @DisplayName("Should use risk class 1 rate (0.24%) by default")
-        void shouldUseRiskClass1ByDefault() {
+        @DisplayName("Should use risk class 1 rate (0.24%)")
+        void shouldUseRiskClass1Rate() {
             BigDecimal salary = new BigDecimal("10000000");
 
             BpjsCalculationResult result = service.calculate(salary, 1, PERIOD_2024);
@@ -128,13 +128,16 @@ class BpjsCalculationServiceTest {
         }
 
         @Test
-        @DisplayName("Should default to class 1 for invalid risk class")
-        void shouldDefaultToClass1ForInvalidRiskClass() {
+        @DisplayName("Should refuse a risk class outside 1-5")
+        void shouldRefuseRiskClassOutsideRange() {
             BigDecimal salary = new BigDecimal("10000000");
 
-            BpjsCalculationResult result = service.calculate(salary, 99, PERIOD_2024);
-
-            assertThat(result.jkk()).isEqualByComparingTo("24000");
+            assertThatThrownBy(() -> service.calculate(salary, 99, PERIOD_2024))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("Kelas risiko JKK harus 1-5: 99");
+            assertThatThrownBy(() -> service.calculate(salary, 0, PERIOD_2024))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("Kelas risiko JKK harus 1-5: 0");
         }
     }
 
@@ -310,14 +313,13 @@ class BpjsCalculationServiceTest {
         }
 
         @Test
-        @DisplayName("Should default to risk class 1 for null risk class")
-        void shouldDefaultToRiskClass1ForNullRiskClass() {
+        @DisplayName("Should refuse a null risk class")
+        void shouldRefuseNullRiskClass() {
             BigDecimal salary = new BigDecimal("10000000");
 
-            BpjsCalculationResult result = service.calculate(salary, null, PERIOD_2024);
-
-            // Should use class 1 rate (0.24%)
-            assertThat(result.jkk()).isEqualByComparingTo("24000");
+            assertThatThrownBy(() -> service.calculate(salary, null, PERIOD_2024))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("Kelas risiko JKK harus 1-5");
         }
     }
 
