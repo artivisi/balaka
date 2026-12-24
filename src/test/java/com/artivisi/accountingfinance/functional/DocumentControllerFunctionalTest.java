@@ -118,6 +118,8 @@ class DocumentControllerFunctionalTest extends PlaywrightTestBase {
         assertEquals("admin", json.get("uploadedBy").asText());
         assertTrue(json.get("pdf").asBoolean());
         assertFalse(json.has("transaction"), "Lazy transaction association must not be serialized");
+        assertFalse(json.has("storagePath"), "Server file location must not be serialized");
+        assertFalse(json.has("filename"), "Name on disk must not be serialized");
     }
 
     @Test
@@ -139,6 +141,10 @@ class DocumentControllerFunctionalTest extends PlaywrightTestBase {
         assertEquals(second, json.get(0).get("originalFilename").asText());
         assertEquals(firstId.toString(), json.get(1).get("id").asText());
         assertEquals(first, json.get(1).get("originalFilename").asText());
+        for (JsonNode document : json) {
+            assertFalse(document.has("storagePath"), "Server file location must not be serialized");
+            assertFalse(document.has("filename"), "Name on disk must not be serialized");
+        }
     }
 
     @Test

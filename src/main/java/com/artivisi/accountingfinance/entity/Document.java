@@ -29,6 +29,8 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 public class Document extends TimestampedEntity {
 
+    /** Name on disk; with {@link #storagePath} it locates the file, so neither is serialized. */
+    @JsonIgnore
     @NotBlank(message = "Filename is required")
     @Size(max = 255, message = "Filename must not exceed 255 characters")
     @Column(name = "filename", nullable = false, length = 255)
@@ -48,6 +50,7 @@ public class Document extends TimestampedEntity {
     @Column(name = "file_size", nullable = false)
     private Long fileSize;
 
+    @JsonIgnore
     @NotBlank(message = "Storage path is required")
     @Size(max = 500, message = "Storage path must not exceed 500 characters")
     @Column(name = "storage_path", nullable = false, length = 500)
