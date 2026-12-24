@@ -63,6 +63,7 @@ public class TransactionService {
 
     private final TransactionRepository transactionRepository;
     private final TransactionSequenceRepository transactionSequenceRepository;
+    private final JournalNumberService journalNumberService;
     private final JournalEntryRepository journalEntryRepository;
     private final ChartOfAccountRepository chartOfAccountRepository;
     private final DraftTransactionRepository draftTransactionRepository;
@@ -639,20 +640,7 @@ public class TransactionService {
     }
 
     private String generateJournalNumber(int year) {
-        TransactionSequence sequence = transactionSequenceRepository
-                .findBySequenceTypeAndYearForUpdate("JOURNAL", year)
-                .orElseGet(() -> {
-                    TransactionSequence newSeq = new TransactionSequence();
-                    newSeq.setSequenceType("JOURNAL");
-                    newSeq.setPrefix("JE");
-                    newSeq.setYear(year);
-                    newSeq.setLastNumber(0);
-                    return transactionSequenceRepository.save(newSeq);
-                });
-
-        String number = sequence.getNextNumber();
-        transactionSequenceRepository.save(sequence);
-        return number;
+        return journalNumberService.next(year);
     }
 
     /**

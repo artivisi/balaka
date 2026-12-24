@@ -141,9 +141,6 @@ public interface JournalEntryRepository extends JpaRepository<JournalEntry, UUID
 
     boolean existsByAccountId(UUID accountId);
 
-    @Query(value = "SELECT MAX(CAST(SUBSTRING(journal_number, 9, 4) AS INTEGER)) FROM journal_entries " +
-           "WHERE journal_number LIKE :prefix", nativeQuery = true)
-    Integer findMaxSequenceByPrefix(@Param("prefix") String prefix);
 
     // Project profitability queries
     @Query("SELECT COALESCE(SUM(j.debitAmount), 0) FROM JournalEntry j JOIN j.transaction t " +

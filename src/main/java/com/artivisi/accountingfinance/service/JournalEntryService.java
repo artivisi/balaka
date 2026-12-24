@@ -41,6 +41,7 @@ public class JournalEntryService {
     private final TransactionRepository transactionRepository;
     private final JournalTemplateRepository journalTemplateRepository;
     private final TransactionSequenceRepository transactionSequenceRepository;
+    private final JournalNumberService journalNumberService;
     private final FiscalPeriodService fiscalPeriodService;
 
     // Helper to calculate balance based on account's normal balance
@@ -513,12 +514,7 @@ public class JournalEntryService {
      * Generate next journal number in format JE-YYYY-NNNN
      */
     private String generateJournalNumber(int year) {
-        String prefix = "JE-" + year + "-%";
-
-        Integer maxSeq = journalEntryRepository.findMaxSequenceByPrefix(prefix);
-        int nextSeq = (maxSeq == null) ? 1 : maxSeq + 1;
-
-        return String.format("JE-%d-%04d", year, nextSeq);
+        return journalNumberService.next(year);
     }
 
     /**
