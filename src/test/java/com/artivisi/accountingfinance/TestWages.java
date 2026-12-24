@@ -11,7 +11,7 @@ import java.util.UUID;
 /**
  * Payroll reads each employee's wage from the earning components assigned to that employee. Tests that
  * need "every employee earns the same amount" set it here: the earning assignments of all employees are
- * replaced by one Gaji Pokok (GAPOK) row of the given amount, in effect from 2000-01-01.
+ * replaced by one row of the given amount on the first earning component of the pack, in effect from 2000-01-01.
  */
 @Component
 public class TestWages {
@@ -32,9 +32,11 @@ public class TestWages {
                 INSERT INTO employee_salary_components (employee_id, salary_component_id, amount, effective_date)
                 SELECT e.id, c.id, ?, DATE '2000-01-01'
                 FROM employees e CROSS JOIN salary_components c
-                WHERE c.code = 'GAPOK'""", monthlyWage);
+                WHERE c.id = (SELECT id FROM salary_components
+                              WHERE component_type = 'EARNING' AND active = true AND is_percentage = false
+                              ORDER BY display_order, code LIMIT 1)""", monthlyWage);
         if (assigned == 0) {
-            throw new IllegalStateException("No employee or no GAPOK salary component in this test database");
+            throw new IllegalStateException("No employee or no earning salary component in this test database");
         }
     }
 
