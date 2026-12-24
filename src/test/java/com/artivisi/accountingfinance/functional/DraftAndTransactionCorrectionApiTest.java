@@ -358,6 +358,19 @@ class DraftAndTransactionCorrectionApiTest extends PlaywrightTestBase {
     class PostTransactionDirect {
 
         @Test
+        @DisplayName("Should number the transaction and its journal in the year of the transaction date")
+        void shouldNumberInTransactionDateYear() throws Exception {
+            String transactionId = createAndPostTransaction("Numbered in 2007");
+
+            assertThat(transactionColumn(transactionId, "transaction_number")).matches("TRX-2007-\\d{4}");
+            assertThat(jdbc.queryForList(
+                    "SELECT journal_number FROM journal_entries WHERE id_transaction = ?::uuid ORDER BY line_order",
+                    String.class, transactionId))
+                    .hasSize(2)
+                    .allMatch(number -> number.matches("JE-2007-\\d{4}-\\d{2}"));
+        }
+
+        @Test
         @DisplayName("Should create and post transaction with accountSlots into the chosen bank account")
         void shouldPostWithAccountSlots() throws Exception {
             Map<String, Object> request = directRequest(TRAINING, 75000, "Transaction with account overrides");

@@ -24,7 +24,6 @@ import java.math.BigDecimal;
 import java.time.ZoneId;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.Year;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -315,6 +314,9 @@ public class JournalEntryService {
         }
 
         validateBalance(entries);
+        if (transaction.getTransactionDate() == null) {
+            throw new IllegalArgumentException("Tanggal transaksi wajib diisi");
+        }
 
         // Calculate total debit as the transaction amount
         BigDecimal totalDebit = entries.stream()
@@ -322,7 +324,7 @@ public class JournalEntryService {
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         // Set transaction properties
-        transaction.setTransactionNumber(generateTransactionNumber());
+        transaction.setTransactionNumber(generateTransactionNumber(transaction.getTransactionDate().getYear()));
         
         // Only set MANUAL_ENTRY template if no template was already provided
         // This allows TemplateExecutionEngine to pass its own template
@@ -337,7 +339,7 @@ public class JournalEntryService {
         transaction.setCreatedBy(getCurrentUsername());
 
         // Generate journal number and add entries to transaction
-        String journalNumber = generateJournalNumber();
+        String journalNumber = generateJournalNumber(transaction.getTransactionDate().getYear());
         int lineIndex = 0;
 
         for (JournalEntry entry : entries) {
@@ -507,21 +509,19 @@ public class JournalEntryService {
     /**
      * Generate next journal number in format JE-YYYY-NNNN
      */
-    private String generateJournalNumber() {
-        String year = String.valueOf(Year.now(ZoneId.systemDefault()).getValue());
+    private String generateJournalNumber(int year) {
         String prefix = "JE-" + year + "-%";
 
         Integer maxSeq = journalEntryRepository.findMaxSequenceByPrefix(prefix);
         int nextSeq = (maxSeq == null) ? 1 : maxSeq + 1;
 
-        return String.format("JE-%s-%04d", year, nextSeq);
+        return String.format("JE-%d-%04d", year, nextSeq);
     }
 
     /**
      * Generate next transaction number in format MJ-YYYY-NNNN (MJ = Manual Journal)
      */
-    private String generateTransactionNumber() {
-        int year = LocalDate.now(ZoneId.systemDefault()).getYear();
+    private String generateTransactionNumber(int year) {
         TransactionSequence sequence = transactionSequenceRepository
                 .findBySequenceTypeAndYearForUpdate("MANUAL_JOURNAL", year)
                 .orElseGet(() -> {

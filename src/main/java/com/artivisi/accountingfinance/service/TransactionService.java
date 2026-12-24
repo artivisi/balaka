@@ -309,7 +309,7 @@ public class TransactionService {
         // Generate transaction number at posting time (not at draft creation)
         // This avoids gaps in numbering when drafts are deleted
         if (transaction.getTransactionNumber() == null) {
-            transaction.setTransactionNumber(generateTransactionNumber());
+            transaction.setTransactionNumber(generateTransactionNumber(transaction.getTransactionDate().getYear()));
         }
 
         // Check if transaction already has journal entries (created via TemplateExecutionEngine)
@@ -340,7 +340,7 @@ public class TransactionService {
         boolean needsJournalNumber = transaction.getJournalEntries().stream()
                 .anyMatch(e -> e.getJournalNumber() == null);
         if (needsJournalNumber) {
-            String journalNumber = generateJournalNumber();
+            String journalNumber = generateJournalNumber(transaction.getTransactionDate().getYear());
             int lineIndex = 0;
             List<JournalEntry> inLineOrder = transaction.getJournalEntries().stream()
                     .sorted(Comparator.comparing(JournalEntry::getLineOrder))
@@ -358,7 +358,7 @@ public class TransactionService {
             accountOverrides.put(mapping.getTemplateLine().getId(), mapping.getAccount());
         }
 
-        String journalNumber = generateJournalNumber();
+        String journalNumber = generateJournalNumber(transaction.getTransactionDate().getYear());
         int lineIndex = 0;
 
         List<JournalEntry> addedEntries = new ArrayList<>();
@@ -414,7 +414,7 @@ public class TransactionService {
                     + "Hitung ulang atau batalkan payroll tersebut sebelum membatalkan transaksi.");
         }
 
-        String reversalJournalNumber = generateJournalNumber();
+        String reversalJournalNumber = generateJournalNumber(transaction.getTransactionDate().getYear());
         int lineIndex = 0;
 
         // Copy to avoid ConcurrentModificationException when adding reversals
@@ -615,8 +615,8 @@ public class TransactionService {
         transactionRepository.delete(transaction);
     }
 
-    private String generateTransactionNumber() {
-        int year = LocalDate.now(ZoneId.systemDefault()).getYear();
+    /** Numbers carry the year of the transaction date, so an entry posted late stays in its own year's sequence. */
+    private String generateTransactionNumber(int year) {
         TransactionSequence sequence = transactionSequenceRepository
                 .findBySequenceTypeAndYearForUpdate("TRANSACTION", year)
                 .orElseGet(() -> {
@@ -633,8 +633,7 @@ public class TransactionService {
         return number;
     }
 
-    private String generateJournalNumber() {
-        int year = LocalDate.now(ZoneId.systemDefault()).getYear();
+    private String generateJournalNumber(int year) {
         TransactionSequence sequence = transactionSequenceRepository
                 .findBySequenceTypeAndYearForUpdate("JOURNAL", year)
                 .orElseGet(() -> {

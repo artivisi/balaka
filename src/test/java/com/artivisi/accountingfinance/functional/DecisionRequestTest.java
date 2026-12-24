@@ -47,8 +47,8 @@ import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertTha
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Consultant decision requests (#69). Journals are dated 1999 (past: option dates may not be in the future; no
- * fiscal period exists before 2000, so the period is open). 2030-01 is a closed fiscal period for the refusal case.
+ * Consultant decision requests (#69). Journals are dated 2002-03..05 (past: option dates may not be in the future;
+ * no fiscal period exists for those months, so they are open). 2030-01 is a closed fiscal period for the refusal case.
  */
 @DisplayName("Consultant decision requests")
 @Import(ServiceTestDataInitializer.class)
@@ -88,7 +88,7 @@ class DecisionRequestTest extends PlaywrightTestBase {
     @Test
     @DisplayName("Journal options: validation, consultant picks an option, draft created once, posting executes")
     void journalOptions() throws Exception {
-        UUID receipt = journal("1999-03-10", "Pelunasan dipotong PPh 23 orang pribadi " + shortId(),
+        UUID receipt = journal("2002-03-10", "Pelunasan dipotong PPh 23 orang pribadi " + shortId(),
                 Map.of("1.1.26", "120000", "1.1.02", "5880000"), Map.of("1.1.10", "6000000"));
         String writeOffDescription = "Hapus kredit PPh 23 tanpa bupot " + shortId();
 
@@ -180,7 +180,7 @@ class DecisionRequestTest extends PlaywrightTestBase {
     @Test
     @DisplayName("Changed subject blocks the answer until revised; free text, link and complete")
     void subjectChangeAndFreeText() throws Exception {
-        UUID draft = draftJournal("1999-04-05", "Jasa vendor kategori belum jelas " + shortId(),
+        UUID draft = draftJournal("2002-04-05", "Jasa vendor kategori belum jelas " + shortId(),
                 Map.of("5.9.99", "2000000"), Map.of("1.1.02", "2000000"));
         Map<String, Object> request = base("FREE_TEXT", "TRANSACTION", draft, null, "CONSULTANT");
         APIResponse created = post("/api/decisions", request);
@@ -232,15 +232,15 @@ class DecisionRequestTest extends PlaywrightTestBase {
     @Test
     @DisplayName("Value choice with a typed value; proposal corrected, revised, accepted; withdraw; roles")
     void valueChoiceProposalAndRoles() throws Exception {
-        Map<String, Object> valueRequest = base("VALUE_CHOICE", "TAX_CHECK_LINE", null, "1999-03/PPH23_CREDIT", "CONSULTANT");
+        Map<String, Object> valueRequest = base("VALUE_CHOICE", "TAX_CHECK_LINE", null, "2002-03/PPH23_CREDIT", "CONSULTANT");
         valueRequest.put("allowTypedValue", true);
         valueRequest.put("options", List.of(valueOption("Jasa teknik", "24-104-01"), valueOption("Jasa manajemen", "24-104-02")));
         APIResponse valueCreated = post("/api/decisions", valueRequest);
         assertThat(valueCreated.status()).as(valueCreated.text()).isEqualTo(201);
         UUID valueId = UUID.fromString(read(valueCreated).get("id").asText());
-        assertThat(read(valueCreated).get("subject").get("label").asText()).isEqualTo("Pemeriksaan pajak 1999-03 - Kredit PPh 23 (bukti potong diterima)");
+        assertThat(read(valueCreated).get("subject").get("label").asText()).isEqualTo("Pemeriksaan pajak 2002-03 - Kredit PPh 23 (bukti potong diterima)");
 
-        Map<String, Object> duplicate = base("VALUE_CHOICE", "TAX_CHECK_LINE", null, "1999-03/PPH23_CREDIT", "CONSULTANT");
+        Map<String, Object> duplicate = base("VALUE_CHOICE", "TAX_CHECK_LINE", null, "2002-03/PPH23_CREDIT", "CONSULTANT");
         duplicate.put("allowTypedValue", false);
         duplicate.put("options", List.of(valueOption("Satu", "24-104-01"), valueOption("Dua", "24-104-01")));
         APIResponse duplicateCreated = post("/api/decisions", duplicate);
@@ -279,7 +279,7 @@ class DecisionRequestTest extends PlaywrightTestBase {
         JsonNode value = read(get("/api/decisions/" + valueId));
         assertThat(value.get("answer").get("kind").asText()).isEqualTo("VALUE");
         assertThat(value.get("answer").get("value").asText()).isEqualTo("24-100-03");
-        JsonNode list = read(get("/api/decisions?subjectType=TAX_CHECK_LINE&subjectRef=1999-03/PPH23_CREDIT&page=0&size=20"));
+        JsonNode list = read(get("/api/decisions?subjectType=TAX_CHECK_LINE&subjectRef=2002-03/PPH23_CREDIT&page=0&size=20"));
         assertThat(list.get("items")).anySatisfy(i -> assertThat(i.get("id").asText()).isEqualTo(valueId.toString()));
 
         // The correction goes back to the preparer, who revises; the consultant then accepts
@@ -312,7 +312,7 @@ class DecisionRequestTest extends PlaywrightTestBase {
     @Test
     @DisplayName("Web form creates journal options from a transaction; validation errors keep the entries")
     void webForm() throws Exception {
-        UUID receipt = journal("1999-05-12", "Pelunasan web " + shortId(),
+        UUID receipt = journal("2002-05-12", "Pelunasan web " + shortId(),
                 Map.of("1.1.26", "80000", "1.1.02", "3920000"), Map.of("1.1.10", "4000000"));
         loginAsAdmin();
         navigateTo("/transactions/" + receipt);
@@ -355,12 +355,12 @@ class DecisionRequestTest extends PlaywrightTestBase {
         assertBadRequest(single, "JOURNAL_OPTIONS memerlukan minimal 2 opsi; satu usulan menggunakan PROPOSAL_REVIEW");
 
         Map<String, Object> unbalanced = writeOffRequest(receipt, "tidak seimbang");
-        replaceOption(unbalanced, 1, journalOption("Tagih", "1999-03-31", "Tagih pelanggan",
+        replaceOption(unbalanced, 1, journalOption("Tagih", "2002-03-31", "Tagih pelanggan",
                 List.of(line("1.1.10", "120000", "0"), line("1.1.26", "0", "100000"))));
         assertBadRequest(unbalanced, "Opsi B: Journal entry is unbalanced: total debits=120000, total credits=100000");
 
         Map<String, Object> header = writeOffRequest(receipt, "akun induk");
-        replaceOption(header, 1, journalOption("Induk", "1999-03-31", "Akun induk",
+        replaceOption(header, 1, journalOption("Induk", "2002-03-31", "Akun induk",
                 List.of(line("1.1", "120000", "0"), line("1.1.26", "0", "120000"))));
         assertBadRequest(header, "Opsi B: Line 1: account '1.1' is a header account and cannot be used in journal entries");
 
@@ -392,7 +392,7 @@ class DecisionRequestTest extends PlaywrightTestBase {
             assertThat(draft.getSourceDocumentType()).isEqualTo("DECISION_REQUEST");
             assertThat(draft.getSourceDocumentId()).isEqualTo(requestId);
             assertThat(draft.getDescription()).isEqualTo(description);
-            assertThat(draft.getTransactionDate()).hasToString("1999-03-31");
+            assertThat(draft.getTransactionDate()).hasToString("2002-03-31");
             List<JournalEntry> entries = new ArrayList<>(draft.getJournalEntries());
             entries.sort(Comparator.comparing(e -> e.getAccount().getAccountCode()));
             assertThat(entries).hasSize(2);
@@ -405,7 +405,7 @@ class DecisionRequestTest extends PlaywrightTestBase {
 
     private void fillOption(int index, String label, String debitCode, String creditCode, String debit, String credit) {
         page.locator("#option-label-" + index).fill(label);
-        page.locator("#option-date-" + index).fill("1999-05-31");
+        page.locator("#option-date-" + index).fill("2002-05-31");
         page.locator("#option-journal-description-" + index).fill(label);
         page.locator("#option-" + index + "-account-0").selectOption(accountId(debitCode).toString());
         page.locator("#option-" + index + "-debit-0").fill(debit);
@@ -419,11 +419,11 @@ class DecisionRequestTest extends PlaywrightTestBase {
         Map<String, Object> request = base("JOURNAL_OPTIONS", "TRANSACTION", receipt, null, "CONSULTANT");
         request.put("recommendation", "A");
         request.put("recommendationNote", "Pembayar orang pribadi tidak memotong PPh 23");
-        request.put("contextLinks", List.of(Map.of("label", "Pemeriksaan pajak Maret", "url", "/reports/tax-check?period=1999-03")));
+        request.put("contextLinks", List.of(Map.of("label", "Pemeriksaan pajak Maret", "url", "/reports/tax-check?period=2002-03")));
         request.put("options", new ArrayList<>(List.of(
-                journalOption("Hapus ke beban tidak dapat dikurangkan", "1999-03-31", description,
+                journalOption("Hapus ke beban tidak dapat dikurangkan", "2002-03-31", description,
                         List.of(line("5.8.04", "120000", "0"), line("1.1.26", "0", "120000"))),
-                journalOption("Tagih ke pelanggan", "1999-03-31", "Tagih kekurangan ke pelanggan",
+                journalOption("Tagih ke pelanggan", "2002-03-31", "Tagih kekurangan ke pelanggan",
                         List.of(line("1.1.10", "120000", "0"), line("1.1.26", "0", "120000"))))));
         return request;
     }

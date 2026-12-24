@@ -132,7 +132,7 @@ Period-scoped data (transactions, payroll runs, fiscal periods, schedules) goes 
 |---|---|
 | 2000-01 | RecurringSchedulerTest (closed fiscal period, deleted after the test) |
 | 2001 | PurgeVoidedTransactionsApiTest (bounds < 2001-11-10) |
-| 2002-01..02 | AmortizationControllerFunctionalTest batch |
+| 2002-01..02 | AmortizationControllerFunctionalTest batch (2002-03..05: DecisionRequestTest) |
 | 2003-06-15 | ReportApiPersistenceTest (one project cost) |
 | 2004 / 2005 / 2006 | TaxDetailApiTest / TaxExportApiTest / TaxDetailAutoPopulateTest (API rejects future dates) |
 | 2007 | DraftAndTransactionCorrectionApiTest |
@@ -169,7 +169,7 @@ Period-scoped data (transactions, payroll runs, fiscal periods, schedules) goes 
 | 2207, 2208 | PayrollPaymentTest |
 | 2019-03..04, 2010-05 (functional DB; 2010/2019 are taken only on the integration DB; tax filings stop at 2100, the journal-entry API rejects future dates) | TaxFilingCheckTest |
 | 2020 | SelfTestApiTest |
-| 1999, 2030-01 (closed fiscal period), 2031-01 (refused: future) | DecisionRequestTest |
+| 2002-03..05 (past, no fiscal period; numbers carry the transaction year and sequences start at 2000), 2030-01 (closed fiscal period), 2031-01 (refused: future) | DecisionRequestTest |
 | 2021 | SelfTestFunctionalTest |
 | 2022 (year view, asserted exactly), 2023, 2025 (past: the journal-entry API rejects future dates) | TaxAuditFunctionalTest |
 | 2099 (integration DB; tax filings stop at 2100) | TaxAuditServiceTest |
