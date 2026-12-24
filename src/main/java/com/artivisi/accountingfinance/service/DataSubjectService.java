@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.HashMap;
@@ -37,6 +38,7 @@ public class DataSubjectService {
     private final PayrollDetailRepository payrollDetailRepository;
     private final UserRepository userRepository;
     private final SecurityAuditService securityAuditService;
+    private final DeviceAuthService deviceAuthService;
 
     /**
      * Export all personal data for a data subject (employee).
@@ -117,11 +119,32 @@ public class DataSubjectService {
 
         employeeRepository.save(employee);
 
+        anonymizeLinkedUser(employee);
+
         securityAuditService.log(AuditEventType.USER_DELETE,
                 "Employee data anonymized (right to erasure): " + originalName + " -> ANONYMIZED. Reason: " + reason);
 
         log.info("Employee data anonymized: {} ({})",
                 LogSanitizer.sanitize(originalName), employeeId);
+    }
+
+    /**
+     * The login account of an anonymized employee: name and email go, the account is closed,
+     * its sessions and API tokens end. The username stays, because audit columns refer to it.
+     */
+    private void anonymizeLinkedUser(Employee employee) {
+        User user = employee.getUser();
+        if (user == null) {
+            return;
+        }
+        user.setFullName(employee.getName());
+        user.setEmail(null);
+        user.setActive(false);
+        user.setMfaSecret(null);
+        user.setMfaEnabled(false);
+        user.setCredentialsChangedAt(LocalDateTime.now(ZoneId.systemDefault()).truncatedTo(ChronoUnit.MICROS));
+        userRepository.save(user);
+        deviceAuthService.revokeAllTokens(user, "anonymization");
     }
 
     /**

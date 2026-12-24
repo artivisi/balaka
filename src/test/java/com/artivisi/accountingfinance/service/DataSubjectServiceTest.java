@@ -208,6 +208,25 @@ class DataSubjectServiceTest {
         }
 
         @Test
+        @DisplayName("Anonymizing an employee closes the linked login account and removes its name and email")
+        void shouldAnonymizeLinkedUser() {
+            User user = createTestUser();
+            user.setEmail("subject" + System.nanoTime() + "@example.com");
+            user = userRepository.save(user);
+            testEmployee.setUser(user);
+            employeeRepository.save(testEmployee);
+
+            dataSubjectService.anonymizeEmployee(testEmployee.getId(), "Data subject request");
+
+            User anonymized = userRepository.findById(testEmployee.getUser().getId()).orElseThrow();
+            assertThat(anonymized.getFullName()).startsWith("ANONYMIZED-");
+            assertThat(anonymized.getEmail()).isNull();
+            assertThat(anonymized.getActive()).isFalse();
+            assertThat(anonymized.getMfaEnabled()).isFalse();
+            assertThat(anonymized.getCredentialsChangedAt()).isNotNull();
+        }
+
+        @Test
         @DisplayName("Should delete user without associated employee")
         void shouldDeleteUserWithoutEmployee() {
             User user = createTestUser();
