@@ -50,6 +50,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Import(ServiceTestDataInitializer.class)
 class PayrollPaymentTest extends PlaywrightTestBase {
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.artivisi.accountingfinance.TestWages testWages;
+
     private static final String FEE_ACCOUNT = "5.2.01";
     private static final String NET_PAY_ACCOUNT = "2.1.10";
     private static final String SALARY_ACCOUNT = "5.1.01";
@@ -343,7 +346,7 @@ class PayrollPaymentTest extends PlaywrightTestBase {
         APIResponse created = post("/api/payroll", Map.of("payrollPeriod", period));
         assertThat(created.status()).as(created.text()).isEqualTo(201);
         String id = read(created).get("id").asText();
-        APIResponse calculated = post("/api/payroll/" + id + "/calculate", Map.of("baseSalary", 5000000, "jkkRiskClass", 1));
+        APIResponse calculated = post("/api/payroll/" + id + "/calculate", wageBody(5000000));
         assertThat(calculated.status()).as(calculated.text()).isEqualTo(200);
         APIResponse approved = post("/api/payroll/" + id + "/approve", Map.of());
         assertThat(approved.status()).as(approved.text()).isEqualTo(200);
@@ -509,5 +512,11 @@ class PayrollPaymentTest extends PlaywrightTestBase {
 
     private JsonNode read(APIResponse response) throws Exception {
         return objectMapper.readTree(response.text());
+    }
+
+    /** Sets every employee's Gaji Pokok to the amount and returns the calculate request body. */
+    private java.util.Map<String, Object> wageBody(long monthlyWage) {
+        testWages.setForAllEmployees(java.math.BigDecimal.valueOf(monthlyWage));
+        return java.util.Map.of("jkkRiskClass", 1);
     }
 }

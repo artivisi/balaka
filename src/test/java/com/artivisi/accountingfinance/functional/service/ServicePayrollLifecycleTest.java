@@ -48,6 +48,9 @@ class ServicePayrollLifecycleTest extends PlaywrightTestBase {
     private static final String BPJS_PAYABLE = "2.1.13";
     private static final String PPH21_PAYABLE = "2.1.20";
 
+    @Autowired
+    private com.artivisi.accountingfinance.TestWages testWages;
+
     @Autowired private PayrollService payrollService;
     @Autowired private PayrollRunRepository payrollRunRepository;
     @Autowired private JournalTemplateRepository templateRepository;
@@ -66,7 +69,7 @@ class ServicePayrollLifecycleTest extends PlaywrightTestBase {
     @DisplayName("Should pay net salary, BPJS and PPh 21 of a posted payroll from the bank and clear each liability")
     void shouldSettlePayrollLiabilities() {
         UUID runId = payrollService.createPayrollRun(PAYROLL_PERIOD).getId();
-        payrollService.calculatePayroll(runId, new BigDecimal("10000000"), 1);
+        testWages.calculate(runId, new BigDecimal("10000000"), 1);
         payrollService.approvePayroll(runId);
         payrollService.postPayroll(runId);
         PayrollRun run = payrollRunRepository.findById(runId).orElseThrow();

@@ -150,6 +150,61 @@
             <p class="text-sm text-gray-700" th:text="${employee.notes}">Catatan</p>
         </div>
 
+        <!-- Salary components -->
+        <div class="bg-white rounded-lg shadow p-6" data-testid="salary-components">
+            <h3 class="text-lg font-medium text-gray-900 mb-1">Komponen Gaji</h3>
+            <p class="text-sm text-gray-500 mb-4">Payroll menjumlahkan komponen jenis pendapatan yang berlaku pada akhir periode.</p>
+            <p th:if="${#lists.isEmpty(salaryComponents)}" data-testid="salary-components-empty" class="text-sm text-gray-500 mb-4">
+                Belum ada komponen gaji. Payroll tidak dapat dihitung untuk karyawan ini.
+            </p>
+            <div th:each="item : ${salaryComponents}" data-testid="salary-component-row"
+                 class="flex flex-wrap items-center justify-between gap-3 py-2 border-b border-gray-100 text-sm">
+                <div>
+                    <span class="font-medium text-gray-900" data-testid="salary-component-name" th:text="${item.salaryComponent.name}">Gaji Pokok</span>
+                    <span class="text-gray-500" th:text="${item.salaryComponent.componentType.displayName}">Pendapatan</span>
+                    <span class="block text-xs text-gray-500" data-testid="salary-component-range"
+                          th:text="${item.endDate == null} ? |Berlaku sejak ${#temporals.format(item.effectiveDate, 'dd/MM/yyyy')}| : |Berlaku ${#temporals.format(item.effectiveDate, 'dd/MM/yyyy')} s.d. ${#temporals.format(item.endDate, 'dd/MM/yyyy')}|">Berlaku sejak 01/01/2025</span>
+                </div>
+                <div class="flex items-center gap-3">
+                    <span class="font-mono" data-testid="salary-component-amount"
+                          th:text="${item.amount != null} ? |Rp ${#numbers.formatDecimal(item.amount, 1, 'COMMA', 0, 'POINT')}| : 'tanpa nominal'">Rp 10,000,000</span>
+                    <form th:if="${item.endDate == null}" sec:authorize="hasAuthority('EMPLOYEE_EDIT')" method="post" class="flex items-center gap-2"
+                          th:action="@{/employees/{employeeId}/salary-components/{id}/end(employeeId=${employee.employeeId},id=${item.id})}">
+                        <input type="date" name="endDate" required data-testid="salary-component-end-date"
+                               class="px-2 py-1 border border-gray-300 rounded text-sm">
+                        <button type="submit" data-testid="btn-end-salary-component"
+                                class="px-3 py-1 bg-gray-100 text-gray-700 rounded hover:bg-gray-200">Akhiri</button>
+                    </form>
+                </div>
+            </div>
+            <form sec:authorize="hasAuthority('EMPLOYEE_EDIT')" method="post" id="form-add-salary-component"
+                  th:action="@{/employees/{employeeId}/salary-components(employeeId=${employee.employeeId})}"
+                  class="mt-4 grid grid-cols-1 md:grid-cols-4 gap-3 items-end text-sm">
+                <div>
+                    <label for="salaryComponentId" class="block text-gray-700 mb-1">Komponen</label>
+                    <select id="salaryComponentId" name="salaryComponentId" required
+                            class="w-full px-3 py-2 border border-gray-300 rounded-lg">
+                        <option value="">Pilih komponen</option>
+                        <option th:each="c : ${earningComponents}" th:value="${c.id}" th:text="${c.name}">Gaji Pokok</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="salaryComponentAmount" class="block text-gray-700 mb-1">Nominal per bulan (Rp)</label>
+                    <input type="number" id="salaryComponentAmount" name="amount" min="1" step="1" required
+                           class="w-full px-3 py-2 border border-gray-300 rounded-lg">
+                </div>
+                <div>
+                    <label for="salaryComponentEffectiveDate" class="block text-gray-700 mb-1">Berlaku sejak</label>
+                    <input type="date" id="salaryComponentEffectiveDate" name="effectiveDate" required
+                           class="w-full px-3 py-2 border border-gray-300 rounded-lg">
+                </div>
+                <div>
+                    <button type="submit" id="btn-add-salary-component"
+                            class="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700">Tambah</button>
+                </div>
+            </form>
+        </div>
+
         <!-- Audit Info -->
         <div class="text-xs text-gray-400">
             Dibuat: <span th:text="${#temporals.format(employee.createdAt, 'dd MMM yyyy HH:mm')}">01 Jan 2025 10:00</span> |

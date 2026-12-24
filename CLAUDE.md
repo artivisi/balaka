@@ -79,7 +79,7 @@ Indonesian accounting application for small businesses. Spring Boot 4.1 + Thymel
 | Services | `src/main/java/.../service/` |
 | Controllers | `src/main/java/.../controller/` |
 | Templates | `src/main/resources/templates/` |
-| Migrations (Production) | `src/main/resources/db/migration/` (V001-V018, V021-V031) |
+| Migrations (Production) | `src/main/resources/db/migration/` (V001-V018, V021-V032) |
 | Test Migrations (Integration) | `src/test/resources/db/test/integration/` (V800, V900-V917) |
 | Industry Seed Packs | `industry-seed/{it-service,online-seller,coffee-shop,campus}/` (loaded via DataImportService) |
 | API Reference (developer) | `docs/developer-guide/api/*.md` |
@@ -93,7 +93,7 @@ Indonesian accounting application for small businesses. Spring Boot 4.1 + Thymel
 2. **No fallback/default values:** Throw errors instead of silently handling missing data
 3. **Technical language:** No marketing speak, strictly technical documentation
 4. **Test-driven:** Write functional tests for new features
-5. **Migration strategy:** every migration up to V029 is applied on production; do not edit them. V030 and V031 are not deployed yet. New schema goes in a new migration (V032 onwards). Editing an applied file fails Flyway checksum validation everywhere it already ran.
+5. **Migration strategy:** every migration up to V029 is applied on production; do not edit them. V030-V032 are not deployed yet. New schema goes in a new migration (V033 onwards). Editing an applied file fails Flyway checksum validation everywhere it already ran.
 6. **Code quality:** Maintain SpotBugs 0-issue status. Any new exclusions in `spotbugs-exclude.xml` must have comprehensive justifications with mitigation details
 
 ## Running the App
@@ -168,7 +168,7 @@ failures indistinguishable from real ones; `run-tests.sh` flags it, and
 ## Database
 
 - PostgreSQL via Testcontainers (tests)
-- Production migrations: V001-V018, V021-V031 (V001 security, V002 core schema, V003 feature schema, V004 seed data, V005 tax filing register, V006 API scope columns widened + new scopes for existing device tokens, V007 journal_entries.line_order, V008 fiscal treatment + benefit-in-kind, V009 withholding, V010 sales tax chain, V011 payroll bonus/THR, V012 fixed-asset register, V013 evidence completeness, V014 period close checks, V015 tax self-test, V016 tax audit workspace, V017 Coretax tax object code remap, V018 company_bank_accounts.account_number widened for encryption, V021 TOTP MFA (#60), V022 user credentials: forced change flag, credentials_changed_at, case-insensitive unique email, password_reset_tokens; V023 `chart_of_accounts.is_cash_bank` + `cash_bank_source` (#56), V024 alert events one open per rule (#65), V025 fiscal adjustment links + transaction fiscal flags (#66), V026 payroll payments (#63), V027 monthly tax check (#67), V028 `PREPAID_RENT_PPH42` self-test role (#67); V029 decision requests (#69); V030 `device_tokens.token_digest`, V031 fiscal period year range 2000-9999, both not yet deployed; V019-V020 unused; the next migration is V032)
+- Production migrations: V001-V018, V021-V032 (V001 security, V002 core schema, V003 feature schema, V004 seed data, V005 tax filing register, V006 API scope columns widened + new scopes for existing device tokens, V007 journal_entries.line_order, V008 fiscal treatment + benefit-in-kind, V009 withholding, V010 sales tax chain, V011 payroll bonus/THR, V012 fixed-asset register, V013 evidence completeness, V014 period close checks, V015 tax self-test, V016 tax audit workspace, V017 Coretax tax object code remap, V018 company_bank_accounts.account_number widened for encryption, V021 TOTP MFA (#60), V022 user credentials: forced change flag, credentials_changed_at, case-insensitive unique email, password_reset_tokens; V023 `chart_of_accounts.is_cash_bank` + `cash_bank_source` (#56), V024 alert events one open per rule (#65), V025 fiscal adjustment links + transaction fiscal flags (#66), V026 payroll payments (#63), V027 monthly tax check (#67), V028 `PREPAID_RENT_PPH42` self-test role (#67); V029 decision requests (#69); V030 `device_tokens.token_digest`, V031 fiscal period year range 2000-9999, V032 `payroll_schedule.base_salary` dropped, all three not yet deployed; V019-V020 unused; the next migration is V033)
 - **Migration caveat:** Modifying already-applied migrations requires manual schema fix on production + checksum update in `flyway_schema_history`. See `docs/03-operations-guide.md` Troubleshooting section.
 - Test data:
   - Functional tests: NO migrations - all data loaded via `@TestConfiguration` initializers from industry-seed/ packs

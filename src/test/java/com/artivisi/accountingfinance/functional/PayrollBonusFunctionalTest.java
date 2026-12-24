@@ -40,6 +40,9 @@ class PayrollBonusFunctionalTest extends PlaywrightTestBase {
 
     private static final BigDecimal BASE = new BigDecimal("10000000");
 
+    @Autowired
+    private com.artivisi.accountingfinance.TestWages testWages;
+
     @Autowired private PayrollService payrollService;
     @Autowired private TransactionApiService transactionApiService;
     @Autowired private ChartOfAccountRepository accountRepository;
@@ -55,7 +58,7 @@ class PayrollBonusFunctionalTest extends PlaywrightTestBase {
     void additionsOnRunPage() {
         Employee dewi = employeeRepository.findByEmployeeId("EMP-002").orElseThrow();
         PayrollRun run = payrollService.createPayrollRun(YearMonth.of(2014, 1));
-        payrollService.calculatePayroll(run.getId(), BASE, 1);
+        testWages.calculate(run.getId(), BASE, 1);
 
         navigateTo("/payroll/" + run.getId());
         waitForPageLoad();
@@ -98,7 +101,7 @@ class PayrollBonusFunctionalTest extends PlaywrightTestBase {
     @DisplayName("Salary journal entered through the form warns on its detail page and the run page; reconciliation lists it; posting from the list opens the warning")
     void warningsAndReconciliation() {
         PayrollRun run = payrollService.createPayrollRun(YearMonth.of(2014, 2));
-        payrollService.calculatePayroll(run.getId(), BASE, 1);
+        testWages.calculate(run.getId(), BASE, 1);
         payrollService.approvePayroll(run.getId());
 
         String description = "Gaji manual " + UUID.randomUUID().toString().substring(0, 8);
@@ -152,7 +155,7 @@ class PayrollBonusFunctionalTest extends PlaywrightTestBase {
     @DisplayName("Journal on a non-salary account shows no warning; sidebar opens the reconciliation page; posted run matches")
     void noWarningAndMatchedRun() {
         PayrollRun run = payrollService.createPayrollRun(YearMonth.of(2014, 3));
-        payrollService.calculatePayroll(run.getId(), BASE, 1);
+        testWages.calculate(run.getId(), BASE, 1);
         payrollService.approvePayroll(run.getId());
         PayrollRun posted = payrollService.postPayroll(run.getId());
 

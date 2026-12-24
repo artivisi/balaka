@@ -27,6 +27,12 @@ public interface EmployeeSalaryComponentRepository extends JpaRepository<Employe
 
     boolean existsByEmployeeAndSalaryComponent(Employee employee, SalaryComponent salaryComponent);
 
+    @Query("SELECT esc FROM EmployeeSalaryComponent esc " +
+           "JOIN FETCH esc.salaryComponent sc " +
+           "WHERE esc.employee.id = :employeeId " +
+           "ORDER BY esc.effectiveDate DESC, sc.displayOrder ASC")
+    List<EmployeeSalaryComponent> findByEmployeeIdWithComponent(@Param("employeeId") UUID employeeId);
+
     @Query("SELECT CASE WHEN COUNT(esc) > 0 THEN true ELSE false END " +
            "FROM EmployeeSalaryComponent esc " +
            "WHERE esc.employee = :employee " +

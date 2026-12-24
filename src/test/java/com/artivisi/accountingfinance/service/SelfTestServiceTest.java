@@ -65,6 +65,9 @@ class SelfTestServiceTest {
     private static final AtomicInteger SEQ = new AtomicInteger();
     private static final String BANK = "1.1.02";
 
+    @Autowired
+    private com.artivisi.accountingfinance.TestWages testWages;
+
     @Autowired private SelfTestService selfTestService;
     @Autowired private PayrollService payrollService;
     @Autowired private PayrollReconciliationService payrollReconciliationService;
@@ -115,12 +118,12 @@ class SelfTestServiceTest {
     @DisplayName("Salary vs PPh 21 DPP per masa: a manual salary journal on top of a posted run is the difference; an unposted run adds no DPP")
     void salaryVsPph21Dpp() {
         PayrollRun march = payrollService.createPayrollRun(YearMonth.of(YEAR, 3));
-        payrollService.calculatePayroll(march.getId(), new BigDecimal("10000000"), 1);
+        testWages.calculate(march.getId(), new BigDecimal("10000000"), 1);
         payrollService.approvePayroll(march.getId());
         payrollService.postPayroll(march.getId());
         posted(journal(LocalDate.of(YEAR, 3, 28), "Gaji susulan", account("5.1.01"), bank(), "2500000"));
         PayrollRun april = payrollService.createPayrollRun(YearMonth.of(YEAR, 4));
-        payrollService.calculatePayroll(april.getId(), new BigDecimal("10000000"), 1);
+        testWages.calculate(april.getId(), new BigDecimal("10000000"), 1);
         payrollService.approvePayroll(april.getId());
         flush();
 

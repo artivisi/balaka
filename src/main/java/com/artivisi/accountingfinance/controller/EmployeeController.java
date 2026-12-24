@@ -1,13 +1,17 @@
 package com.artivisi.accountingfinance.controller;
 
 import com.artivisi.accountingfinance.entity.Employee;
+import com.artivisi.accountingfinance.entity.EmployeeSalaryComponent;
 import com.artivisi.accountingfinance.entity.EmploymentStatus;
 import com.artivisi.accountingfinance.entity.EmploymentType;
 import com.artivisi.accountingfinance.entity.PtkpStatus;
+import com.artivisi.accountingfinance.entity.SalaryComponent;
+import com.artivisi.accountingfinance.entity.SalaryComponentType;
 import com.artivisi.accountingfinance.entity.User;
 import com.artivisi.accountingfinance.repository.UserRepository;
 import com.artivisi.accountingfinance.security.Permission;
 import com.artivisi.accountingfinance.service.EmployeeService;
+import com.artivisi.accountingfinance.service.SalaryComponentService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -35,6 +39,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.UUID;
 
@@ -50,11 +55,13 @@ public class EmployeeController {
     private static final String ATTR_EDIT_EMPLOYEE_ID = "editEmployeeId";
     private static final String ATTR_EMPLOYMENT_STATUSES = "employmentStatuses";
     private static final String ATTR_SUCCESS_MESSAGE = "successMessage";
+    private static final String ATTR_ERROR_MESSAGE = "errorMessage";
     private static final String REDIRECT_EMPLOYEES = "redirect:/employees";
     private static final String VIEW_FORM = "employees/form";
     private static final String ERR_DUPLICATE = "duplicate";
 
     private final EmployeeService employeeService;
+    private final SalaryComponentService salaryComponentService;
     private final UserRepository userRepository;
 
     @Getter
@@ -224,8 +231,62 @@ public class EmployeeController {
     public String detail(@PathVariable String employeeId, Model model) {
         Employee employee = employeeService.findByEmployeeId(employeeId);
         model.addAttribute(ATTR_EMPLOYEE, employee);
+        model.addAttribute("salaryComponents", salaryComponentService.findAssignmentsWithComponent(employee.getId()));
+        model.addAttribute("earningComponents",
+                salaryComponentService.findByTypeAndActive(SalaryComponentType.EARNING));
         model.addAttribute(ATTR_CURRENT_PAGE, PAGE_EMPLOYEES);
         return "employees/detail";
+    }
+
+    @PostMapping("/{employeeId}/salary-components")
+    @PreAuthorize("hasAuthority('" + Permission.EMPLOYEE_EDIT + "')")
+    public String addSalaryComponent(
+            @PathVariable String employeeId,
+            @RequestParam UUID salaryComponentId,
+            @RequestParam BigDecimal amount,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate effectiveDate,
+            RedirectAttributes redirectAttributes) {
+
+        Employee employee = employeeService.findByEmployeeId(employeeId);
+        try {
+            if (amount.signum() <= 0) {
+                throw new IllegalArgumentException("Nominal harus lebih dari nol");
+            }
+            SalaryComponent component = salaryComponentService.findById(salaryComponentId);
+            if (component.getComponentType() != SalaryComponentType.EARNING) {
+                throw new IllegalArgumentException("Hanya komponen jenis pendapatan yang dapat ditambahkan di sini");
+            }
+            salaryComponentService.assignComponentToEmployee(employee, component, effectiveDate, null, amount, null);
+            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE,
+                    "Komponen " + component.getName() + " ditambahkan");
+        } catch (IllegalArgumentException e) {
+            redirectAttributes.addFlashAttribute(ATTR_ERROR_MESSAGE, e.getMessage());
+        }
+        return REDIRECT_EMPLOYEES + "/" + employeeId;
+    }
+
+    @PostMapping("/{employeeId}/salary-components/{id}/end")
+    @PreAuthorize("hasAuthority('" + Permission.EMPLOYEE_EDIT + "')")
+    public String endSalaryComponent(
+            @PathVariable String employeeId,
+            @PathVariable UUID id,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate,
+            RedirectAttributes redirectAttributes) {
+
+        Employee employee = employeeService.findByEmployeeId(employeeId);
+        EmployeeSalaryComponent assignment = salaryComponentService.findAssignmentsWithComponent(employee.getId()).stream()
+                .filter(a -> a.getId().equals(id))
+                .findFirst()
+                .orElseThrow(() -> new jakarta.persistence.EntityNotFoundException("Komponen karyawan tidak ditemukan"));
+        if (endDate.isBefore(assignment.getEffectiveDate())) {
+            redirectAttributes.addFlashAttribute(ATTR_ERROR_MESSAGE,
+                    "Tanggal akhir tidak boleh sebelum tanggal mulai berlaku");
+        } else {
+            salaryComponentService.endEmployeeComponent(id, endDate);
+            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE,
+                    "Komponen " + assignment.getSalaryComponent().getName() + " diakhiri");
+        }
+        return REDIRECT_EMPLOYEES + "/" + employeeId;
     }
 
     @GetMapping("/{employeeId}/edit")

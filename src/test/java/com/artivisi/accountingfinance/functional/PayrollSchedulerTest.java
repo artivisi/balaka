@@ -35,6 +35,9 @@ class PayrollSchedulerTest extends PlaywrightTestBase {
     private static final BigDecimal BASE_SALARY = new BigDecimal("5000000");
 
     @Autowired
+    private com.artivisi.accountingfinance.TestWages testWages;
+
+    @Autowired
     private PayrollService payrollService;
 
     @Autowired
@@ -45,6 +48,11 @@ class PayrollSchedulerTest extends PlaywrightTestBase {
 
     @Autowired
     private EmployeeRepository employeeRepository;
+
+    @org.junit.jupiter.api.BeforeEach
+    void everyEmployeeEarnsBaseSalary() {
+        testWages.setForAllEmployees(BASE_SALARY);
+    }
 
     @Test
     @DisplayName("executeScheduledPayroll creates an empty DRAFT when autoCalculate=false")
@@ -61,7 +69,7 @@ class PayrollSchedulerTest extends PlaywrightTestBase {
     }
 
     @Test
-    @DisplayName("executeScheduledPayroll calculates every active employee at the schedule's base salary when autoCalculate=true")
+    @DisplayName("executeScheduledPayroll calculates every active employee from the assigned salary components when autoCalculate=true")
     void shouldCreateAndCalculate() {
         int activeEmployees = employeeRepository.findByActiveTrueAndEmploymentStatus(EmploymentStatus.ACTIVE).size();
 
@@ -137,7 +145,6 @@ class PayrollSchedulerTest extends PlaywrightTestBase {
     private static PayrollSchedule schedule(boolean autoCalculate, boolean autoApprove) {
         PayrollSchedule schedule = new PayrollSchedule();
         schedule.setDayOfMonth(28);
-        schedule.setBaseSalary(BASE_SALARY);
         schedule.setJkkRiskClass(1);
         schedule.setAutoCalculate(autoCalculate);
         schedule.setAutoApprove(autoApprove);

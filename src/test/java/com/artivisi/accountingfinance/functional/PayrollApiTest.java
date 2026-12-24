@@ -30,6 +30,9 @@ import static org.awaitility.Awaitility.await;
 @Import(ServiceTestDataInitializer.class)
 class PayrollApiTest extends PlaywrightTestBase {
 
+    @org.springframework.beans.factory.annotation.Autowired
+    protected com.artivisi.accountingfinance.TestWages testWages;
+
     private APIRequestContext apiContext;
     private ObjectMapper objectMapper;
     private String accessToken;
@@ -274,7 +277,7 @@ class PayrollApiTest extends PlaywrightTestBase {
 
         // CALCULATE
         Map<String, Object> calcRequest = new HashMap<>();
-        calcRequest.put("baseSalary", 5000000);
+        testWages.setForAllEmployees(new java.math.BigDecimal("5000000"));
         calcRequest.put("jkkRiskClass", 1);
 
         APIResponse calcResponse = post("/api/payroll/" + payrollId + "/calculate", calcRequest);
@@ -363,7 +366,7 @@ class PayrollApiTest extends PlaywrightTestBase {
         APIResponse created = post("/api/payroll", Map.of("payrollPeriod", period));
         assertThat(created.status()).as(created.text()).isEqualTo(201);
         String id = parse(created).get("id").asText();
-        APIResponse calculated = post("/api/payroll/" + id + "/calculate", Map.of("baseSalary", 5000000, "jkkRiskClass", 1));
+        APIResponse calculated = post("/api/payroll/" + id + "/calculate", wageBody(5000000));
         assertThat(calculated.status()).as(calculated.text()).isEqualTo(200);
         assertThat(post("/api/payroll/" + id + "/approve", Map.of()).status()).isEqualTo(200);
         return id;
@@ -450,7 +453,6 @@ class PayrollApiTest extends PlaywrightTestBase {
         // CREATE
         Map<String, Object> request = new HashMap<>();
         request.put("dayOfMonth", 28);
-        request.put("baseSalary", 5000000);
         request.put("jkkRiskClass", 1);
         request.put("autoCalculate", true);
         request.put("autoApprove", false);
@@ -461,7 +463,7 @@ class PayrollApiTest extends PlaywrightTestBase {
 
         JsonNode created = parse(createResponse);
         assertThat(created.get("dayOfMonth").asInt()).isEqualTo(28);
-        assertThat(created.get("baseSalary").asDouble()).isEqualTo(5000000.0);
+        assertThat(created.has("baseSalary")).isFalse();
         assertThat(created.get("jkkRiskClass").asInt()).isEqualTo(1);
         assertThat(created.get("autoCalculate").asBoolean()).isTrue();
         assertThat(created.get("autoApprove").asBoolean()).isFalse();
@@ -476,14 +478,12 @@ class PayrollApiTest extends PlaywrightTestBase {
 
         // UPDATE (replace)
         request.put("dayOfMonth", 25);
-        request.put("baseSalary", 6000000);
         request.put("autoApprove", true);
 
         APIResponse updateResponse = post("/api/payroll/schedule", request);
         assertThat(updateResponse.status()).isEqualTo(200);
         JsonNode updated = parse(updateResponse);
         assertThat(updated.get("dayOfMonth").asInt()).isEqualTo(25);
-        assertThat(updated.get("baseSalary").asDouble()).isEqualTo(6000000.0);
         assertThat(updated.get("autoApprove").asBoolean()).isTrue();
 
         // DELETE
@@ -501,7 +501,6 @@ class PayrollApiTest extends PlaywrightTestBase {
         // dayOfMonth = 0 (invalid)
         Map<String, Object> request = new HashMap<>();
         request.put("dayOfMonth", 0);
-        request.put("baseSalary", 5000000);
         request.put("jkkRiskClass", 1);
         request.put("autoCalculate", true);
 
@@ -589,5 +588,11 @@ class PayrollApiTest extends PlaywrightTestBase {
         });
 
         return tokenRef.get();
+    }
+
+    /** Sets every employee's Gaji Pokok to the amount and returns the calculate request body. */
+    private java.util.Map<String, Object> wageBody(long monthlyWage) {
+        testWages.setForAllEmployees(java.math.BigDecimal.valueOf(monthlyWage));
+        return java.util.Map.of("jkkRiskClass", 1);
     }
 }

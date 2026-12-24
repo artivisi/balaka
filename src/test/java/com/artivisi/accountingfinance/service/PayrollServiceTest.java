@@ -41,6 +41,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class PayrollServiceTest {
 
     @Autowired
+    private com.artivisi.accountingfinance.TestWages testWages;
+
+    @Autowired
     private PayrollService payrollService;
 
     @Autowired
@@ -67,6 +70,77 @@ class PayrollServiceTest {
     private static final UUID ACCOUNT_ID_HUTANG_PPH21 = UUID.fromString("20000000-0000-0000-0000-000000000120");
 
     @Nested
+    @DisplayName("Wages from salary components")
+    class WageFromComponentsTests {
+
+        @Autowired
+        private com.artivisi.accountingfinance.repository.EmployeeRepository employeeRepository;
+        @Autowired
+        private com.artivisi.accountingfinance.repository.PayrollDetailRepository payrollDetailRepository;
+        @Autowired
+        private com.artivisi.accountingfinance.service.SalaryComponentService salaryComponentService;
+        @Autowired
+        private org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
+
+        private List<com.artivisi.accountingfinance.entity.Employee> activeEmployees() {
+            List<com.artivisi.accountingfinance.entity.Employee> active = employeeRepository
+                    .findByActiveTrueAndEmploymentStatus(com.artivisi.accountingfinance.entity.EmploymentStatus.ACTIVE);
+            assertThat(active).hasSizeGreaterThanOrEqualTo(2);
+            return active;
+        }
+
+        @Test
+        @DisplayName("Each employee's wage is the sum of the earning components in effect at the end of the period")
+        void shouldSumEachEmployeesEarningComponents() {
+            testWages.setForAllEmployees(new BigDecimal("8000000"));
+            var withAllowance = activeEmployees().get(0);
+            var plain = activeEmployees().get(1);
+            var transport = salaryComponentService.findByCode("TJ-TRANS");
+            var meal = salaryComponentService.findByCode("TJ-MAKAN");
+            var position = salaryComponentService.findByCode("TJ-POSISI");
+            // in effect: counted
+            salaryComponentService.assignComponentToEmployee(withAllowance, transport,
+                    java.time.LocalDate.of(2030, 11, 15), null, new BigDecimal("500000"), null);
+            // ended before the period: not counted
+            salaryComponentService.assignComponentToEmployee(withAllowance, meal,
+                    java.time.LocalDate.of(2030, 1, 1), java.time.LocalDate.of(2030, 10, 31), null,
+                    new BigDecimal("300000"), null);
+            // starts after the period: not counted
+            salaryComponentService.assignComponentToEmployee(plain, position,
+                    java.time.LocalDate.of(2030, 12, 1), null, new BigDecimal("900000"), null);
+
+            PayrollRun run = payrollService.createPayrollRun(YearMonth.of(2030, 11));
+            payrollService.calculatePayroll(run.getId(), 1);
+
+            var details = payrollDetailRepository.findByPayrollRunIdWithEmployee(run.getId());
+            var allowanceDetail = details.stream()
+                    .filter(d -> d.getEmployee().getId().equals(withAllowance.getId())).findFirst().orElseThrow();
+            var plainDetail = details.stream()
+                    .filter(d -> d.getEmployee().getId().equals(plain.getId())).findFirst().orElseThrow();
+            assertThat(allowanceDetail.getBaseSalary()).isEqualByComparingTo("8500000");
+            assertThat(allowanceDetail.getGrossSalary()).isEqualByComparingTo("8500000");
+            // BPJS Kesehatan employee share is 1% of the fixed wage
+            assertThat(allowanceDetail.getBpjsKesEmployee()).isEqualByComparingTo("85000");
+            assertThat(plainDetail.getBaseSalary()).isEqualByComparingTo("8000000");
+            assertThat(plainDetail.getBpjsKesEmployee()).isEqualByComparingTo("80000");
+        }
+
+        @Test
+        @DisplayName("An active employee without an earning component stops the calculation and is named")
+        void shouldRefuseWhenAnEmployeeHasNoEarningComponent() {
+            testWages.setForAllEmployees(new BigDecimal("8000000"));
+            var without = activeEmployees().get(0);
+            jdbcTemplate.update("DELETE FROM employee_salary_components WHERE employee_id = ?", without.getId());
+            PayrollRun run = payrollService.createPayrollRun(YearMonth.of(2030, 12));
+
+            assertThatThrownBy(() -> payrollService.calculatePayroll(run.getId(), 1))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessage("Karyawan belum punya komponen gaji jenis pendapatan yang berlaku pada 2030-12: "
+                            + without.getName() + ". Tambahkan di halaman detail karyawan.");
+        }
+    }
+
+    @Nested
     @DisplayName("Post Payroll Tests")
     class PostPayrollTests {
 
@@ -79,7 +153,7 @@ class PayrollServiceTest {
             BigDecimal baseSalary = new BigDecimal("10000000");
             int jkkRiskClass = 1;
 
-            payrollRun = payrollService.calculatePayroll(payrollRun.getId(), baseSalary, jkkRiskClass);
+            payrollRun = testWages.calculate(payrollRun.getId(), baseSalary, jkkRiskClass);
             payrollRun = payrollService.approvePayroll(payrollRun.getId());
 
             // Act: Post the payroll
@@ -108,7 +182,7 @@ class PayrollServiceTest {
             BigDecimal baseSalary = new BigDecimal("10000000");
             int jkkRiskClass = 1;
 
-            payrollRun = payrollService.calculatePayroll(payrollRun.getId(), baseSalary, jkkRiskClass);
+            payrollRun = testWages.calculate(payrollRun.getId(), baseSalary, jkkRiskClass);
             payrollRun = payrollService.approvePayroll(payrollRun.getId());
 
             // Act
@@ -154,7 +228,7 @@ class PayrollServiceTest {
             BigDecimal baseSalary = new BigDecimal("10000000");
             int jkkRiskClass = 1;
 
-            payrollRun = payrollService.calculatePayroll(payrollRun.getId(), baseSalary, jkkRiskClass);
+            payrollRun = testWages.calculate(payrollRun.getId(), baseSalary, jkkRiskClass);
             payrollRun = payrollService.approvePayroll(payrollRun.getId());
 
             // Get totals from payroll run before posting
@@ -204,7 +278,7 @@ class PayrollServiceTest {
             BigDecimal baseSalary = new BigDecimal("15000000");
             int jkkRiskClass = 3;
 
-            payrollRun = payrollService.calculatePayroll(payrollRun.getId(), baseSalary, jkkRiskClass);
+            payrollRun = testWages.calculate(payrollRun.getId(), baseSalary, jkkRiskClass);
             payrollRun = payrollService.approvePayroll(payrollRun.getId());
 
             // Act
@@ -234,7 +308,7 @@ class PayrollServiceTest {
             BigDecimal baseSalary = new BigDecimal("10000000");
             int jkkRiskClass = 1;
 
-            payrollRun = payrollService.calculatePayroll(payrollRun.getId(), baseSalary, jkkRiskClass);
+            payrollRun = testWages.calculate(payrollRun.getId(), baseSalary, jkkRiskClass);
             payrollRun = payrollService.approvePayroll(payrollRun.getId());
 
             // Calculate expected total BPJS (company + employee contributions)
@@ -267,7 +341,7 @@ class PayrollServiceTest {
             // Arrange
             YearMonth period = YearMonth.of(2030, 6);
             PayrollRun payrollRun = payrollService.createPayrollRun(period);
-            payrollRun = payrollService.calculatePayroll(payrollRun.getId(), new BigDecimal("10000000"), 1);
+            payrollRun = testWages.calculate(payrollRun.getId(), new BigDecimal("10000000"), 1);
             payrollRun = payrollService.approvePayroll(payrollRun.getId());
 
             // Act
@@ -288,7 +362,7 @@ class PayrollServiceTest {
             // Arrange: Create calculated but not approved payroll
             YearMonth period = YearMonth.of(2030, 7);
             PayrollRun payrollRun = payrollService.createPayrollRun(period);
-            payrollRun = payrollService.calculatePayroll(payrollRun.getId(), new BigDecimal("10000000"), 1);
+            payrollRun = testWages.calculate(payrollRun.getId(), new BigDecimal("10000000"), 1);
 
             UUID payrollId = payrollRun.getId();
 
@@ -304,7 +378,7 @@ class PayrollServiceTest {
             // Arrange
             YearMonth period = YearMonth.of(2030, 8);
             PayrollRun payrollRun = payrollService.createPayrollRun(period);
-            payrollRun = payrollService.calculatePayroll(payrollRun.getId(), new BigDecimal("10000000"), 1);
+            payrollRun = testWages.calculate(payrollRun.getId(), new BigDecimal("10000000"), 1);
             payrollRun = payrollService.approvePayroll(payrollRun.getId());
 
             // Act
@@ -323,7 +397,7 @@ class PayrollServiceTest {
             YearMonth period = YearMonth.of(2030, 9);
             PayrollRun payrollRun = payrollService.createPayrollRun(period);
             BigDecimal baseSalary = new BigDecimal("12000000");
-            payrollRun = payrollService.calculatePayroll(payrollRun.getId(), baseSalary, 1);
+            payrollRun = testWages.calculate(payrollRun.getId(), baseSalary, 1);
             payrollRun = payrollService.approvePayroll(payrollRun.getId());
 
             BigDecimal expectedTotalGross = payrollRun.getTotalGross();

@@ -47,6 +47,9 @@ class PayrollReconciliationServiceTest {
 
     private static final BigDecimal BASE = new BigDecimal("10000000");
 
+    @Autowired
+    private com.artivisi.accountingfinance.TestWages testWages;
+
     @Autowired private PayrollReconciliationService reconciliationService;
     @Autowired private PayrollService payrollService;
     @Autowired private TransactionService transactionService;
@@ -374,7 +377,7 @@ class PayrollReconciliationServiceTest {
         PayrollRun run = payrollService.createPayrollRun(period);
         payrollService.addAddition(run.getId(), employee.getId(), PayrollAdditionType.BONUS, new BigDecimal("4000000"), null);
         payrollService.addAddition(run.getId(), employee.getId(), PayrollAdditionType.THR, new BigDecimal("6000000"), null);
-        payrollService.calculatePayroll(run.getId(), BASE, 1);
+        testWages.calculate(run.getId(), BASE, 1);
         payrollService.approvePayroll(run.getId());
         payrollService.postPayroll(run.getId());
         flush();
@@ -382,7 +385,7 @@ class PayrollReconciliationServiceTest {
 
     private PayrollRun approvedRun(YearMonth period) {
         PayrollRun run = payrollService.createPayrollRun(period);
-        payrollService.calculatePayroll(run.getId(), BASE, 1);
+        testWages.calculate(run.getId(), BASE, 1);
         PayrollRun approved = payrollService.approvePayroll(run.getId());
         flush();
         return approved;

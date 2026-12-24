@@ -45,6 +45,9 @@ class BenefitInKindPayrollTest {
 
     private static final BigDecimal BASE = new BigDecimal("10000000");
 
+    @Autowired
+    private com.artivisi.accountingfinance.TestWages testWages;
+
     @Autowired private BenefitInKindService benefitInKindService;
     @Autowired private BenefitInKindRepository benefitInKindRepository;
     @Autowired private PayrollService payrollService;
@@ -101,20 +104,20 @@ class BenefitInKindPayrollTest {
         BenefitInKind row = benefit(LocalDate.of(2116, 1, 20), employee, "2000000");
 
         PayrollRun february = payrollService.createPayrollRun(YearMonth.of(2116, 2));
-        payrollService.calculatePayroll(february.getId(), BASE, 1);
+        testWages.calculate(february.getId(), BASE, 1);
         flush();
         PayrollDetail first = detailOf(february.getId(), employee);
         assertThat(first.getBenefitInKind()).isEqualByComparingTo("2000000");
         assertThat(benefitInKindRepository.findById(row.getId()).orElseThrow().getPayrollDetail().getId()).isEqualTo(first.getId());
 
-        payrollService.calculatePayroll(february.getId(), BASE, 1);
+        testWages.calculate(february.getId(), BASE, 1);
         flush();
         PayrollDetail second = detailOf(february.getId(), employee);
         assertThat(second.getBenefitInKind()).isEqualByComparingTo("2000000");
         assertThat(benefitInKindRepository.findById(row.getId()).orElseThrow().getPayrollDetail().getId()).isEqualTo(second.getId());
 
         PayrollRun march = payrollService.createPayrollRun(YearMonth.of(2116, 3));
-        payrollService.calculatePayroll(march.getId(), BASE, 1);
+        testWages.calculate(march.getId(), BASE, 1);
         flush();
         assertThat(detailOf(march.getId(), employee).getBenefitInKind()).isEqualByComparingTo("0");
     }
@@ -136,7 +139,7 @@ class BenefitInKindPayrollTest {
         Transaction transaction = posted(LocalDate.of(2118, 1, 15), "2000000");
         BenefitInKind row = benefitInKindService.add(transaction.getId(), employee.getId(), new BigDecimal("2000000"), "Mobil dinas");
         PayrollRun run = payrollService.createPayrollRun(YearMonth.of(2118, 1));
-        payrollService.calculatePayroll(run.getId(), BASE, 1);
+        testWages.calculate(run.getId(), BASE, 1);
         flush();
 
         assertThatThrownBy(() -> benefitInKindService.delete(row.getId()))
@@ -195,7 +198,7 @@ class BenefitInKindPayrollTest {
         Employee employee = emp001();
         benefit(LocalDate.of(2121, 1, 15), employee, "2000000");
         PayrollRun run = payrollService.createPayrollRun(YearMonth.of(2121, 1));
-        payrollService.calculatePayroll(run.getId(), BASE, 1);
+        testWages.calculate(run.getId(), BASE, 1);
         payrollService.approvePayroll(run.getId());
         payrollService.postPayroll(run.getId());
         benefit(LocalDate.of(2121, 2, 15), employee, "500000");
@@ -245,7 +248,7 @@ class BenefitInKindPayrollTest {
 
     private PayrollDetail calculate(YearMonth period, Employee employee) {
         PayrollRun run = payrollService.createPayrollRun(period);
-        payrollService.calculatePayroll(run.getId(), BASE, 1);
+        testWages.calculate(run.getId(), BASE, 1);
         flush();
         return detailOf(run.getId(), employee);
     }

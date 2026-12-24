@@ -67,6 +67,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Import(ServiceTestDataInitializer.class)
 class PayrollControllerFunctionalTest extends PlaywrightTestBase {
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private org.springframework.jdbc.core.JdbcTemplate jdbc;
+
     private static final BigDecimal BASE_SALARY = new BigDecimal("10000000");
     private static final BigDecimal EMPLOYEE_BPJS = new BigDecimal("400000");
     private static final BigDecimal COMPANY_BPJS_KES = new BigDecimal("400000");
@@ -83,6 +86,9 @@ class PayrollControllerFunctionalTest extends PlaywrightTestBase {
     private static final String XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
     private static final int BUKTI_POTONG_YEAR = 2033;
     private static final YearMonth EXPORT_PERIOD = YearMonth.of(2034, 1);
+
+    @Autowired
+    private com.artivisi.accountingfinance.TestWages testWages;
 
     @Autowired
     private PayrollRunRepository payrollRunRepository;
@@ -175,7 +181,8 @@ class PayrollControllerFunctionalTest extends PlaywrightTestBase {
         Locator period = page.locator("input#period");
         assertThat(period).hasAttribute("type", "month");
         assertThat(period.getAttribute("required")).isNotNull();
-        assertThat(page.locator("input#baseSalary")).hasValue("10000000");
+        assertThat(page.locator("input#baseSalary")).hasCount(0);
+        assertThat(page.locator("[data-testid='wage-source-note']")).isVisible();
 
         Locator riskClasses = page.locator("select#jkkRiskClass option");
         assertThat(riskClasses).hasText(new String[] {
@@ -201,7 +208,7 @@ class PayrollControllerFunctionalTest extends PlaywrightTestBase {
         waitForPageLoad();
 
         page.locator("input#period").fill(period);
-        page.locator("input#baseSalary").fill("10000000");
+        testWages.setForAllEmployees(new java.math.BigDecimal("10000000"));
         page.locator("select#jkkRiskClass").selectOption("1");
         page.locator("#btn-submit").click();
         waitForPageLoad();
@@ -293,7 +300,6 @@ class PayrollControllerFunctionalTest extends PlaywrightTestBase {
         navigateTo("/payroll/new");
         waitForPageLoad();
         page.locator("input#period").fill(period.toString());
-        page.locator("input#baseSalary").fill("12000000");
         page.locator("#btn-submit").click();
         waitForPageLoad();
 
@@ -421,13 +427,13 @@ class PayrollControllerFunctionalTest extends PlaywrightTestBase {
     }
 
     @Test
-    @DisplayName("Should recalculate calculated payroll with new base salary and risk class, and refuse once approved")
+    @DisplayName("Should recalculate calculated payroll with changed wages and risk class, and refuse once approved")
     void shouldRecalculatePayroll() {
         UUID id = calculatedRun(YearMonth.of(2031, 7));
         int employeeCount = payrollRunRepository.findById(id).orElseThrow().getEmployeeCount();
 
-        APIResponse response = postAction(id, "recalculate",
-            FormData.create().set("baseSalary", "12000000").set("jkkRiskClass", "2"));
+        testWages.setForAllEmployees(new java.math.BigDecimal("12000000"));
+        APIResponse response = postAction(id, "recalculate", FormData.create().set("jkkRiskClass", "2"));
         assertThat(response.url()).isEqualTo(baseUrl() + "/payroll/" + id);
         assertThat(response.text()).contains("Payroll berhasil dikalkulasi ulang");
 
@@ -462,10 +468,36 @@ class PayrollControllerFunctionalTest extends PlaywrightTestBase {
 
         payrollService.approvePayroll(id);
         APIResponse rejected = postAction(id, "recalculate",
-            FormData.create().set("baseSalary", "15000000").set("jkkRiskClass", "1"));
+            FormData.create().set("jkkRiskClass", "1"));
         assertThat(rejected.text()).contains("Payroll tidak dapat dikalkulasi karena status: APPROVED");
         assertThat(byNik(payrollDetailRepository.findByPayrollRunIdWithEmployee(id)).get(DEWI.nik()).getGrossSalary())
             .isEqualByComparingTo("12000000");
+    }
+
+    @Test
+    @DisplayName("Create is refused when an active employee has no earning component, and no draft run is left")
+    void shouldRefuseCreateWhenEmployeeHasNoWage() {
+        String period = "2031-12";
+        testWages.setForAllEmployees(new BigDecimal("10000000"));
+        String name = DEWI.name();
+        assertThat(jdbc.update("""
+                DELETE FROM employee_salary_components
+                WHERE employee_id = (SELECT id FROM employees WHERE employee_id = ?)""", DEWI.nik())).isEqualTo(1);
+        try {
+            navigateTo("/payroll/new");
+            waitForPageLoad();
+            page.locator("input#period").fill(period);
+            page.locator("select#jkkRiskClass").selectOption("1");
+            page.locator("#btn-submit").click();
+            waitForPageLoad();
+
+            assertThat(page.locator("[data-testid='flash-error']")).hasText(
+                    "Karyawan belum punya komponen gaji jenis pendapatan yang berlaku pada 2031-12: " + name
+                            + ". Tambahkan di halaman detail karyawan.");
+            assertThat(payrollRunRepository.findByPayrollPeriod(period)).isEmpty();
+        } finally {
+            testWages.setForAllEmployees(new BigDecimal("10000000"));
+        }
     }
 
     @Test
@@ -716,7 +748,7 @@ class PayrollControllerFunctionalTest extends PlaywrightTestBase {
 
     private UUID calculatedRun(YearMonth period) {
         UUID id = payrollService.createPayrollRun(period).getId();
-        payrollService.calculatePayroll(id, BASE_SALARY, 1);
+        testWages.calculate(id, BASE_SALARY, 1);
         return id;
     }
 

@@ -89,18 +89,23 @@ Buka menu **Penggajian** > **Karyawan**.
 
 ### Assign Komponen Gaji ke Karyawan
 
-1. Buka detail karyawan
-2. Tab **Komponen Gaji**
-3. Klik **Tambah Komponen**
-4. Pilih komponen, isi nilai, tanggal efektif, dan tanggal berakhir (opsional)
-5. Klik **Simpan**
+1. Buka detail karyawan, bagian **Komponen Gaji**
+2. Pilih komponen jenis pendapatan, isi nominal per bulan dan tanggal mulai berlaku
+3. Klik **Tambah**
 
-Satu komponen bisa di-assign lebih dari satu kali ke karyawan yang sama, selama **periode tidak tumpang tindih**. Ini berguna untuk mencatat perubahan gaji:
+Payroll menghitung gaji tiap karyawan dari bagian ini: jumlah semua komponen pendapatan yang berlaku pada hari terakhir periode. Jumlah itu menjadi dasar BPJS. Payroll ditolak jika ada karyawan aktif tanpa komponen pendapatan yang berlaku, dan pesannya menyebut nama karyawan tersebut.
+
+Perubahan gaji dicatat dengan mengakhiri komponen lama lalu menambah yang baru:
+
+1. Pada baris komponen lama, isi tanggal akhir dan klik **Akhiri**
+2. Tambah komponen yang sama dengan nominal baru dan tanggal mulai sesudah tanggal akhir tadi
+
+Contoh:
 
 - Gaji Pokok Rp 5.000.000 (1 Jan 2025 – 30 Apr 2025)
 - Gaji Pokok Rp 6.000.000 (1 Mei 2025 – seterusnya)
 
-Jika tanggal berakhir tidak diisi, assignment berlaku tanpa batas waktu. Sistem akan menolak assignment baru yang periodenya tumpang tindih dengan assignment yang sudah ada.
+Komponen yang sama ditolak jika periodenya tumpang tindih dengan baris yang sudah ada. Komponen yang mulai berlaku di tengah bulan dihitung penuh untuk bulan itu.
 
 ---
 
@@ -325,13 +330,13 @@ Bonus dan THR dicatat per karyawan pada payroll berstatus DRAFT atau CALCULATED.
 
 1. Buka detail payroll, bagian **Bonus dan THR**.
 2. Pilih karyawan dan jenis, isi jumlah dan keterangan, lalu klik **Tambah**.
-3. Payroll berstatus CALCULATED langsung dihitung ulang dengan gaji pokok dan kelas JKK yang sama.
+3. Payroll berstatus CALCULATED langsung dihitung ulang dengan kelas JKK yang sama.
 
 Dampak perhitungan:
 
 - Tarif TER dicari dari total gaji, bonus, THR, dan natura bulan itu. Contoh kategori A: gaji 10.000.000 ditambah THR 5.000.000 menjadi 15.000.000 dengan tarif 6%, sehingga PPh 21 bulan itu 900.000.
 - Rekonsiliasi Desember menghitung seluruh penghasilan setahun. Jika potongan Januari sampai November melebihi pajak setahun, PPh 21 Desember bernilai negatif dan kelebihannya menambah gaji bersih.
-- BPJS tetap dihitung dari gaji pokok.
+- BPJS dihitung dari jumlah komponen pendapatan karyawan, tanpa bonus dan THR.
 - 1721-A1 menampilkan bonus dan THR pada baris **8c**. Penghasilan bruto adalah jumlah baris 8a, 8b, dan 8c.
 
 Pembatasan:
@@ -722,7 +727,6 @@ Request body:
 ```json
 {
   "dayOfMonth": 28,
-  "baseSalary": 5000000,
   "jkkRiskClass": 1,
   "autoCalculate": true,
   "autoApprove": false,
@@ -731,7 +735,7 @@ Request body:
 ```
 
 - `dayOfMonth`: Tanggal setiap bulan untuk auto-create payroll (1–28)
-- `baseSalary`: Gaji pokok yang digunakan untuk kalkulasi
+- Gaji tiap karyawan diambil dari komponen gaji karyawan tersebut
 - `jkkRiskClass`: Kelas risiko JKK (1–5)
 - `autoCalculate`: Otomatis hitung BPJS + PPh 21 setelah create
 - `autoApprove`: Otomatis approve setelah kalkulasi

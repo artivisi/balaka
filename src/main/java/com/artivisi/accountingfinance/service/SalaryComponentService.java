@@ -139,6 +139,11 @@ public class SalaryComponentService {
         return employeeSalaryComponentRepository.findByEmployeeId(employeeId);
     }
 
+    /** Every assignment of the employee, ended ones included, newest first. */
+    public List<EmployeeSalaryComponent> findAssignmentsWithComponent(UUID employeeId) {
+        return employeeSalaryComponentRepository.findByEmployeeIdWithComponent(employeeId);
+    }
+
     public List<EmployeeSalaryComponent> findActiveComponentsForEmployee(UUID employeeId, LocalDate asOfDate) {
         return employeeSalaryComponentRepository.findActiveComponentsForEmployee(employeeId, asOfDate);
     }

@@ -40,6 +40,9 @@ class FiscalTreatmentFunctionalTest extends PlaywrightTestBase {
 
     private static final int YEAR = 2130;
 
+    @Autowired
+    private com.artivisi.accountingfinance.TestWages testWages;
+
     @Autowired private ChartOfAccountService chartOfAccountService;
     @Autowired private ChartOfAccountRepository accountRepository;
     @Autowired private FiscalAdjustmentRepository adjustmentRepository;
@@ -175,7 +178,7 @@ class FiscalTreatmentFunctionalTest extends PlaywrightTestBase {
         assertThat(page.getByText("Natura/Kenikmatan", new com.microsoft.playwright.Page.GetByTextOptions().setExact(true))).isVisible();
 
         PayrollRun run = payrollService.createPayrollRun(YearMonth.of(YEAR, 6));
-        payrollService.calculatePayroll(run.getId(), new BigDecimal("10000000"), 1);
+        testWages.calculate(run.getId(), new BigDecimal("10000000"), 1);
         var detail = payrollService.getPayrollDetails(run.getId()).stream()
                 .filter(d -> d.getEmployee().getId().equals(employee.getId())).findFirst().orElseThrow();
         assertThat(detail.getPph21()).isEqualByComparingTo("480000");

@@ -159,18 +159,21 @@ public class PayrollApiController {
     @PreAuthorize("hasAuthority('SCOPE_payroll:write') and hasAuthority('PAYROLL_CREATE')")
     @Operation(summary = "Calculate PPh 21 for all employees in this run",
             description = "Requires DRAFT or CALCULATED status. Calculates BPJS and PPh 21 for all active employees. "
+                    + "Each employee's fixed wage is the sum of the EARNING salary components assigned to that "
+                    + "employee and in effect on the last day of the period; an active employee without one is "
+                    + "reported and nothing is calculated. "
                     + "PPh 21 uses TER method (PMK 168/2023) for Jan–Nov: PPh 21 = gross × TER rate. "
                     + "December uses annual reconciliation with progressive brackets (PP 58/2023). "
                     + "Transitions status to CALCULATED.")
     @ApiResponse(responseCode = "200", description = "Payroll calculated, status set to CALCULATED")
-    @ApiResponse(responseCode = "400", description = "No active employees or invalid status for calculation")
+    @ApiResponse(responseCode = "400", description = "No active employees, invalid status for calculation, "
+            + "or an active employee without an earning salary component")
     public ResponseEntity<PayrollRunResponse> calculate(
             @PathVariable UUID id,
             @Valid @RequestBody PayrollCalculateRequest request) {
-        log.info("API: Calculate payroll - id={}, baseSalary={}", id, request.baseSalary());
+        log.info("API: Calculate payroll - id={}, jkkRiskClass={}", id, request.jkkRiskClass());
 
-        int jkkRiskClass = request.jkkRiskClass() != null ? request.jkkRiskClass() : 1;
-        PayrollRun run = payrollService.calculatePayroll(id, request.baseSalary(), jkkRiskClass);
+        PayrollRun run = payrollService.calculatePayroll(id, request.jkkRiskClass());
 
         log.info("API: Payroll calculated - id={}, employeeCount={}", run.getId(), run.getEmployeeCount());
         return ResponseEntity.ok(withWarnings(run));
@@ -677,9 +680,7 @@ public class PayrollApiController {
     }
 
     public record PayrollCalculateRequest(
-            @NotNull(message = "Gaji pokok wajib diisi")
-            BigDecimal baseSalary,
-
+            @NotNull(message = "Kelas risiko JKK wajib diisi") @Min(1) @Max(5)
             Integer jkkRiskClass
     ) {}
 
@@ -911,7 +912,6 @@ public class PayrollApiController {
 
         PayrollSchedule schedule = new PayrollSchedule();
         schedule.setDayOfMonth(request.dayOfMonth());
-        schedule.setBaseSalary(request.baseSalary());
         schedule.setJkkRiskClass(request.jkkRiskClass());
         schedule.setAutoCalculate(request.autoCalculate());
         schedule.setAutoApprove(request.autoApprove());
@@ -935,7 +935,6 @@ public class PayrollApiController {
     // Schedule DTOs
     public record ScheduleRequest(
             @NotNull @Min(1) @Max(28) Integer dayOfMonth,
-            @NotNull @DecimalMin(value = "0", inclusive = false) BigDecimal baseSalary,
             @NotNull @Min(1) @Max(5) Integer jkkRiskClass,
             @NotNull Boolean autoCalculate,
             Boolean autoApprove,
@@ -945,7 +944,6 @@ public class PayrollApiController {
     public record ScheduleResponse(
             UUID id,
             int dayOfMonth,
-            BigDecimal baseSalary,
             int jkkRiskClass,
             boolean autoCalculate,
             boolean autoApprove,
@@ -955,7 +953,6 @@ public class PayrollApiController {
             return new ScheduleResponse(
                     s.getId(),
                     s.getDayOfMonth(),
-                    s.getBaseSalary(),
                     s.getJkkRiskClass(),
                     s.getAutoCalculate(),
                     s.getAutoApprove(),

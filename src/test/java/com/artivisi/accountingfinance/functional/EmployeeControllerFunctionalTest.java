@@ -74,6 +74,51 @@ class EmployeeControllerFunctionalTest extends PlaywrightTestBase {
     }
 
     @Test
+    @DisplayName("Salary component is added on the employee page, refused when it overlaps, and ended with a date")
+    void shouldAssignAndEndSalaryComponent() {
+        Employee employee = createEmployee("Komponen " + shortId(), EmploymentStatus.ACTIVE, true);
+        navigateTo("/employees/" + employee.getEmployeeId());
+        waitForPageLoad();
+        assertThat(page.locator("[data-testid='salary-components-empty']")).isVisible();
+        assertThat(page.locator("[data-testid='salary-component-row']")).hasCount(0);
+
+        addSalaryComponent("Gaji Pokok", "7500000", "2024-01-01");
+
+        assertThat(page.locator("[data-testid='flash-success']")).hasText("Komponen Gaji Pokok ditambahkan");
+        Locator row = page.locator("[data-testid='salary-component-row']");
+        assertThat(row).hasCount(1);
+        assertThat(row.locator("[data-testid='salary-component-name']")).hasText("Gaji Pokok");
+        assertThat(row.locator("[data-testid='salary-component-amount']")).hasText("Rp 7,500,000");
+        assertThat(row.locator("[data-testid='salary-component-range']")).hasText("Berlaku sejak 01/01/2024");
+        assertEquals(0, new java.math.BigDecimal("7500000").compareTo(jdbcTemplate.queryForObject(
+                "SELECT amount FROM employee_salary_components WHERE employee_id = ?",
+                java.math.BigDecimal.class, employee.getId())));
+
+        addSalaryComponent("Gaji Pokok", "9000000", "2025-01-01");
+
+        assertThat(page.locator("[data-testid='flash-error']")).hasText(
+                "Komponen Gaji Pokok sudah ditugaskan ke karyawan ini pada periode yang tumpang tindih");
+        assertThat(page.locator("[data-testid='salary-component-row']")).hasCount(1);
+
+        page.locator("[data-testid='salary-component-end-date']").fill("2024-06-30");
+        page.locator("[data-testid='btn-end-salary-component']").click();
+        waitForPageLoad();
+
+        assertThat(page.locator("[data-testid='flash-success']")).hasText("Komponen Gaji Pokok diakhiri");
+        assertThat(page.locator("[data-testid='salary-component-range']"))
+                .hasText("Berlaku 01/01/2024 s.d. 30/06/2024");
+        assertThat(page.locator("[data-testid='btn-end-salary-component']")).hasCount(0);
+    }
+
+    private void addSalaryComponent(String name, String amount, String effectiveDate) {
+        page.locator("#salaryComponentId").selectOption(new com.microsoft.playwright.options.SelectOption().setLabel(name));
+        page.locator("#salaryComponentAmount").fill(amount);
+        page.locator("#salaryComponentEffectiveDate").fill(effectiveDate);
+        page.locator("#btn-add-salary-component").click();
+        waitForPageLoad();
+    }
+
+    @Test
     @DisplayName("Should list employee row with NIK, name, email, job title, department, PTKP and status")
     void shouldDisplayEmployeeListPage() {
         Employee employee = createEmployee("Daftar " + shortId(), EmploymentStatus.ACTIVE, true);

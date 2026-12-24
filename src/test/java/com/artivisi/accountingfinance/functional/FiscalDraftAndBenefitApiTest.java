@@ -44,6 +44,9 @@ class FiscalDraftAndBenefitApiTest extends PlaywrightTestBase {
 
     private static final int YEAR = 2131;
 
+    @Autowired
+    private com.artivisi.accountingfinance.TestWages testWages;
+
     @Autowired private ChartOfAccountRepository accountRepository;
     @Autowired private EmployeeRepository employeeRepository;
     @Autowired private PayrollService payrollService;
@@ -116,7 +119,7 @@ class FiscalDraftAndBenefitApiTest extends PlaywrightTestBase {
         String counted = json(api.post("/api/benefits-in-kind", withBody(benefit(transaction, employee, 2000000))), 201).get("id").asText();
 
         PayrollRun run = payrollService.createPayrollRun(YearMonth.of(YEAR, 6));
-        payrollService.calculatePayroll(run.getId(), new BigDecimal("10000000"), 1);
+        testWages.calculate(run.getId(), new BigDecimal("10000000"), 1);
         payrollService.approvePayroll(run.getId());
         payrollService.postPayroll(run.getId());
 

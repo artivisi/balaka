@@ -540,7 +540,7 @@ public class PayrollReportService {
             earningsTable.setSpacingBefore(5);
             earningsTable.setSpacingAfter(10);
 
-            addPayslipRow(earningsTable, "Gaji Pokok", detail.getBaseSalary());
+            addPayslipRow(earningsTable, "Gaji dan Tunjangan Tetap", detail.getBaseSalary());
             if (detail.getBonus().signum() != 0) {
                 addPayslipRow(earningsTable, "Bonus", detail.getBonus());
             }

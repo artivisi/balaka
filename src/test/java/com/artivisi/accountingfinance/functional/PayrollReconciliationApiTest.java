@@ -41,6 +41,9 @@ import static org.awaitility.Awaitility.await;
 @Import(ServiceTestDataInitializer.class)
 class PayrollReconciliationApiTest extends PlaywrightTestBase {
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.artivisi.accountingfinance.TestWages testWages;
+
     private static final int FULL_YEAR = 2013;
     private static final String WARNING_PERIOD = "2011-01";
     private static final AtomicInteger CLIENT_SEQ = new AtomicInteger();
@@ -75,7 +78,7 @@ class PayrollReconciliationApiTest extends PlaywrightTestBase {
             if (month == 3) {
                 json(api.post("/api/payroll/" + runId + "/additions", withBody(addition(dewi.getId(), "THR", "10000000"))), 201);
             }
-            json(api.post("/api/payroll/" + runId + "/calculate", withBody(Map.of("baseSalary", 10000000, "jkkRiskClass", 1))), 200);
+            json(api.post("/api/payroll/" + runId + "/calculate", withBody(wageBody(10000000))), 200);
             if (month == 12) {
                 // Added after calculation: the run recalculates at once
                 json(api.post("/api/payroll/" + runId + "/additions", withBody(addition(dewi.getId(), "BONUS", "5000000"))), 201);
@@ -155,7 +158,7 @@ class PayrollReconciliationApiTest extends PlaywrightTestBase {
     @DisplayName("Warnings reach the caller on journal-entry, direct post, post, bulk-post and the payroll responses")
     void warningsBothWays() throws Exception {
         String runId = createRun(WARNING_PERIOD);
-        json(api.post("/api/payroll/" + runId + "/calculate", withBody(Map.of("baseSalary", 10000000, "jkkRiskClass", 1))), 200);
+        json(api.post("/api/payroll/" + runId + "/calculate", withBody(wageBody(10000000))), 200);
         JsonNode approved = json(api.post("/api/payroll/" + runId + "/approve", auth()), 200);
         assertThat(approved.get("warnings")).isEmpty();
 
@@ -198,7 +201,7 @@ class PayrollReconciliationApiTest extends PlaywrightTestBase {
         assertThat(api.delete("/api/payroll/" + runId + "/additions/" + row.get("id").asText(), auth()).status()).isEqualTo(204);
         assertThat(json(api.get("/api/payroll/" + runId + "/additions", auth()), 200)).isEmpty();
 
-        json(api.post("/api/payroll/" + runId + "/calculate", withBody(Map.of("baseSalary", 10000000, "jkkRiskClass", 1))), 200);
+        json(api.post("/api/payroll/" + runId + "/calculate", withBody(wageBody(10000000))), 200);
         json(api.post("/api/payroll/" + runId + "/approve", auth()), 200);
         int rejected = api.post("/api/payroll/" + runId + "/additions", withBody(addition(dewi.getId(), "BONUS", "100000"))).status();
         assertThat(rejected).isEqualTo(409);
@@ -319,5 +322,11 @@ class PayrollReconciliationApiTest extends PlaywrightTestBase {
             return false;
         });
         return ref.get();
+    }
+
+    /** Sets every employee's Gaji Pokok to the amount and returns the calculate request body. */
+    private java.util.Map<String, Object> wageBody(long monthlyWage) {
+        testWages.setForAllEmployees(java.math.BigDecimal.valueOf(monthlyWage));
+        return java.util.Map.of("jkkRiskClass", 1);
     }
 }

@@ -50,6 +50,9 @@ class PayrollBonusThrTest {
 
     private static final BigDecimal BASE = new BigDecimal("10000000");
 
+    @Autowired
+    private com.artivisi.accountingfinance.TestWages testWages;
+
     @Autowired private PayrollService payrollService;
     @Autowired private PayrollReportService payrollReportService;
     @Autowired private BpjsCalculationService bpjsCalculationService;
@@ -67,7 +70,7 @@ class PayrollBonusThrTest {
         PayrollRun run = payrollService.createPayrollRun(YearMonth.of(2155, 3));
         payrollService.addAddition(run.getId(), employee.getId(), PayrollAdditionType.BONUS, new BigDecimal("3000000"), "Kinerja");
         payrollService.addAddition(run.getId(), employee.getId(), PayrollAdditionType.THR, new BigDecimal("2000000"), "Idul Fitri");
-        payrollService.calculatePayroll(run.getId(), BASE, 1);
+        testWages.calculate(run.getId(), BASE, 1);
         flush();
 
         PayrollDetail detail = detailOf(run, employee);
@@ -91,7 +94,7 @@ class PayrollBonusThrTest {
         benefit(LocalDate.of(2156, 1, 15), employee, "2000000");
         PayrollRun run = payrollService.createPayrollRun(YearMonth.of(2156, 1));
         payrollService.addAddition(run.getId(), employee.getId(), PayrollAdditionType.BONUS, new BigDecimal("5000000"), null);
-        payrollService.calculatePayroll(run.getId(), BASE, 1);
+        testWages.calculate(run.getId(), BASE, 1);
         flush();
 
         PayrollDetail detail = detailOf(run, employee);
@@ -192,7 +195,7 @@ class PayrollBonusThrTest {
     void runJournalSplitsExpense() {
         Employee employee = emp001();
         PayrollRun plain = payrollService.createPayrollRun(YearMonth.of(2160, 1));
-        payrollService.calculatePayroll(plain.getId(), BASE, 1);
+        testWages.calculate(plain.getId(), BASE, 1);
         payrollService.approvePayroll(plain.getId());
         Transaction plainJournal = payrollService.postPayroll(plain.getId()).getTransaction();
         flush();
@@ -202,7 +205,7 @@ class PayrollBonusThrTest {
         PayrollRun run = payrollService.createPayrollRun(YearMonth.of(2160, 3));
         payrollService.addAddition(run.getId(), employee.getId(), PayrollAdditionType.BONUS, new BigDecimal("4000000"), null);
         payrollService.addAddition(run.getId(), employee.getId(), PayrollAdditionType.THR, new BigDecimal("6000000"), null);
-        payrollService.calculatePayroll(run.getId(), BASE, 1);
+        testWages.calculate(run.getId(), BASE, 1);
         payrollService.approvePayroll(run.getId());
         PayrollRun posted = payrollService.postPayroll(run.getId());
         flush();
@@ -223,7 +226,7 @@ class PayrollBonusThrTest {
     void additionLifecycle() {
         Employee employee = emp001();
         PayrollRun run = payrollService.createPayrollRun(YearMonth.of(2161, 1));
-        payrollService.calculatePayroll(run.getId(), BASE, 2);
+        testWages.calculate(run.getId(), BASE, 2);
         flush();
         assertThat(detailOf(run, employee).getPph21()).isEqualByComparingTo("200000");
 
@@ -239,7 +242,7 @@ class PayrollBonusThrTest {
         flush();
         assertThat(detailOf(run, employee).getBonus()).isEqualByComparingTo("5000000");
 
-        payrollService.calculatePayroll(run.getId(), BASE, 1);
+        testWages.calculate(run.getId(), BASE, 1);
         flush();
         assertThat(detailOf(run, employee).getBonus()).isEqualByComparingTo("5000000");
         assertThat(payrollService.getAdditions(run.getId())).hasSize(2);
@@ -277,7 +280,7 @@ class PayrollBonusThrTest {
         resigned.setEmploymentStatus(EmploymentStatus.RESIGNED);
         employeeRepository.save(resigned);
         flush();
-        assertThatThrownBy(() -> payrollService.calculatePayroll(run.getId(), BASE, 1))
+        assertThatThrownBy(() -> testWages.calculate(run.getId(), BASE, 1))
                 .isInstanceOf(IllegalStateException.class).hasMessageContaining(leaver.getName());
         assertThatThrownBy(() -> payrollService.addAddition(run.getId(), leaver.getId(), PayrollAdditionType.BONUS, BigDecimal.TEN, null))
                 .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("tidak aktif");
@@ -289,7 +292,7 @@ class PayrollBonusThrTest {
         Employee employee = emp001();
         PayrollRun run = payrollService.createPayrollRun(YearMonth.of(2162, 1));
         payrollService.addAddition(run.getId(), employee.getId(), PayrollAdditionType.BONUS, new BigDecimal("1000000"), null);
-        payrollService.calculatePayroll(run.getId(), BASE, 1);
+        testWages.calculate(run.getId(), BASE, 1);
         payrollService.approvePayroll(run.getId());
         flush();
         entityManager.createNativeQuery("DELETE FROM journal_template_lines WHERE formula = 'bonus'").executeUpdate();
@@ -304,7 +307,7 @@ class PayrollBonusThrTest {
         if (type != null) {
             payrollService.addAddition(run.getId(), employee.getId(), type, new BigDecimal(amount), null);
         }
-        payrollService.calculatePayroll(run.getId(), BASE, 1);
+        testWages.calculate(run.getId(), BASE, 1);
         flush();
         return run;
     }

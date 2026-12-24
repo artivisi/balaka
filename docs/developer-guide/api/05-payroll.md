@@ -107,9 +107,9 @@ Writes need scope `payroll:write` and `PAYROLL_CREATE`; reads need `tax-export:r
 { "employeeId": "uuid", "type": "BONUS", "amount": 5000000, "description": "Kinerja" }
 ```
 
-`type` is `BONUS` or `THR`. The run must be DRAFT or CALCULATED (otherwise `409`); a CALCULATED run is recalculated at once with its base salary and JKK class. The employee must be active (otherwise `400`). A calculation fails with `409` if a row belongs to an employee who has since become inactive.
+`type` is `BONUS` or `THR`. The run must be DRAFT or CALCULATED (otherwise `409`); a CALCULATED run is recalculated at once with its JKK class. The employee must be active (otherwise `400`). A calculation fails with `409` if a row belongs to an employee who has since become inactive.
 
-On the detail: `grossSalary = baseSalary + bonus + thr`. The TER rate and base use `grossSalary + benefitInKind`; BPJS uses `baseSalary`. December `pph21` is negative when the year was over-withheld, and adds to `netPay`.
+On the detail: `baseSalary` is the employee's fixed wage (the sum of the EARNING salary components assigned to that employee and in effect on the last day of the period), and `grossSalary = baseSalary + bonus + thr`. The TER rate and base use `grossSalary + benefitInKind`; BPJS uses `baseSalary`. December `pph21` is negative when the year was over-withheld, and adds to `netPay`.
 
 ## Calculate Payroll
 
@@ -120,15 +120,15 @@ Content-Type: application/json
 
 ```json
 {
-  "baseSalary": 5000000,
   "jkkRiskClass": 2
 }
 ```
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `baseSalary` | decimal | yes | Base salary for calculation |
-| `jkkRiskClass` | int | no | JKK risk class 1-5 (default: 1) |
+| `jkkRiskClass` | int | yes | JKK risk class 1-5 |
+
+Each employee's wage comes from the salary components assigned to that employee (`POST /api/employees/{id}/salary-components`, or the employee page). The call fails and calculates nothing when an active employee has no EARNING component in effect on the last day of the period, or has one without an amount; the message names the employees. The request no longer accepts `baseSalary` (removed 2026-12).
 
 Calculates BPJS contributions and PPh 21 for all active employees. PPh 21 uses TER method (PMK 168/2023) for January--November. December uses annual reconciliation with progressive tax brackets (PP 58/2023).
 
@@ -370,7 +370,6 @@ Content-Type: application/json
 ```json
 {
   "dayOfMonth": 25,
-  "baseSalary": 5000000,
   "jkkRiskClass": 2,
   "autoCalculate": true,
   "autoApprove": false,
@@ -381,7 +380,6 @@ Content-Type: application/json
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | `dayOfMonth` | int | yes | Day of month to create payroll (1-28) |
-| `baseSalary` | decimal | yes | Base salary for auto-calculation |
 | `jkkRiskClass` | int | yes | JKK risk class (1-5) |
 | `autoCalculate` | boolean | yes | Automatically calculate after creation |
 | `autoApprove` | boolean | no | Automatically approve after calculation |

@@ -36,6 +36,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Import(ServiceTestDataInitializer.class)
 class ServicePayrollComprehensiveTest extends PlaywrightTestBase {
 
+    @org.springframework.beans.factory.annotation.Autowired
+    protected com.artivisi.accountingfinance.TestWages testWages;
+
     private static final String DATA_DIR = "service/";
     private static final String LIFECYCLE_PERIOD = "2032-03";
 
@@ -102,7 +105,7 @@ class ServicePayrollComprehensiveTest extends PlaywrightTestBase {
         waitForPageLoad();
 
         page.locator("input#period").fill(LIFECYCLE_PERIOD);
-        page.locator("input#baseSalary").fill("10000000");
+        testWages.setForAllEmployees(new java.math.BigDecimal("10000000"));
         page.locator("select#jkkRiskClass").selectOption("1");
         page.locator("#btn-submit").click();
         waitForPageLoad();

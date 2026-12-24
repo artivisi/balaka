@@ -1,5 +1,8 @@
 package com.artivisi.accountingfinance.service;
 
+import com.artivisi.accountingfinance.repository.EmployeeSalaryComponentRepository;
+import com.artivisi.accountingfinance.entity.SalaryComponentType;
+import com.artivisi.accountingfinance.entity.EmployeeSalaryComponent;
 import com.artivisi.accountingfinance.dto.FormulaContext;
 import com.artivisi.accountingfinance.entity.BenefitInKind;
 import com.artivisi.accountingfinance.entity.Employee;
@@ -72,6 +75,7 @@ public class PayrollService {
     private final TransactionService transactionService;
     private final BenefitInKindRepository benefitInKindRepository;
     private final PayrollAdditionRepository payrollAdditionRepository;
+    private final EmployeeSalaryComponentRepository employeeSalaryComponentRepository;
     private final PayrollReconciliationService payrollReconciliationService;
 
     public PayrollService(
@@ -84,7 +88,8 @@ public class PayrollService {
             TransactionService transactionService,
             BenefitInKindRepository benefitInKindRepository,
             PayrollAdditionRepository payrollAdditionRepository,
-            PayrollReconciliationService payrollReconciliationService) {
+            PayrollReconciliationService payrollReconciliationService,
+            EmployeeSalaryComponentRepository employeeSalaryComponentRepository) {
         this.payrollRunRepository = payrollRunRepository;
         this.payrollDetailRepository = payrollDetailRepository;
         this.payrollScheduleRepository = payrollScheduleRepository;
@@ -95,6 +100,7 @@ public class PayrollService {
         this.benefitInKindRepository = benefitInKindRepository;
         this.payrollAdditionRepository = payrollAdditionRepository;
         this.payrollReconciliationService = payrollReconciliationService;
+        this.employeeSalaryComponentRepository = employeeSalaryComponentRepository;
     }
 
     /**
@@ -113,9 +119,19 @@ public class PayrollService {
     }
 
     /**
-     * Calculate payroll for all active employees.
+     * Create a run and calculate it in one transaction: when the calculation is refused, no DRAFT run
+     * is left behind to block the next attempt for the same period.
      */
-    public PayrollRun calculatePayroll(UUID payrollRunId, BigDecimal baseSalary, int jkkRiskClass) {
+    public PayrollRun createAndCalculatePayroll(YearMonth period, int jkkRiskClass) {
+        PayrollRun run = createPayrollRun(period);
+        return calculatePayroll(run.getId(), jkkRiskClass);
+    }
+
+    /**
+     * Calculate payroll for all active employees. Each employee's fixed wage is the sum of the earning
+     * components assigned to that employee and in effect at the end of the period.
+     */
+    public PayrollRun calculatePayroll(UUID payrollRunId, int jkkRiskClass) {
         PayrollRun payrollRun = payrollRunRepository.findById(payrollRunId)
             .orElseThrow(() -> new IllegalArgumentException(PAYROLL_RUN_NOT_FOUND));
 
@@ -153,6 +169,7 @@ public class PayrollService {
 
         // Calculate for each employee
         YearMonth period = payrollRun.getPeriod();
+        Map<UUID, BigDecimal> fixedWages = fixedWages(activeEmployees, period);
         Map<UUID, List<BenefitInKind>> benefits = new java.util.HashMap<>();
         for (Employee employee : activeEmployees) {
             List<BenefitInKind> pending = benefitInKindRepository.findPendingForPayroll(
@@ -163,7 +180,8 @@ public class PayrollService {
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
             BigDecimal bonus = sumAdditions(additions, employee, PayrollAdditionType.BONUS);
             BigDecimal thr = sumAdditions(additions, employee, PayrollAdditionType.THR);
-            PayrollDetail detail = calculateEmployeePayroll(employee, baseSalary, bonus, thr, benefitInKind, jkkRiskClass, period);
+            PayrollDetail detail = calculateEmployeePayroll(employee, fixedWages.get(employee.getId()), bonus, thr,
+                    benefitInKind, jkkRiskClass, period);
             payrollRun.addDetail(detail);
         }
 
@@ -181,6 +199,45 @@ public class PayrollService {
         return saved;
     }
 
+    /**
+     * Fixed wage per employee: the earning components assigned to the employee, in effect on the last day
+     * of the period. An employee without one, or a component without an amount, stops the calculation;
+     * every such employee is named in one message.
+     */
+    private Map<UUID, BigDecimal> fixedWages(List<Employee> employees, YearMonth period) {
+        Map<UUID, BigDecimal> wages = new java.util.HashMap<>();
+        List<String> withoutWage = new java.util.ArrayList<>();
+        List<String> withoutAmount = new java.util.ArrayList<>();
+        for (Employee employee : employees) {
+            List<EmployeeSalaryComponent> earnings = employeeSalaryComponentRepository
+                    .findActiveComponentsForEmployeeByType(employee.getId(), SalaryComponentType.EARNING,
+                            period.atEndOfMonth());
+            if (earnings.isEmpty()) {
+                withoutWage.add(employee.getName());
+                continue;
+            }
+            BigDecimal wage = BigDecimal.ZERO;
+            for (EmployeeSalaryComponent earning : earnings) {
+                if (earning.getAmount() == null || earning.getAmount().signum() <= 0) {
+                    withoutAmount.add(employee.getName() + " (" + earning.getSalaryComponent().getName() + ")");
+                } else {
+                    wage = wage.add(earning.getAmount());
+                }
+            }
+            wages.put(employee.getId(), wage);
+        }
+        if (!withoutWage.isEmpty()) {
+            throw new IllegalStateException("Karyawan belum punya komponen gaji jenis pendapatan yang berlaku pada "
+                    + period + ": " + String.join(", ", withoutWage)
+                    + ". Tambahkan di halaman detail karyawan.");
+        }
+        if (!withoutAmount.isEmpty()) {
+            throw new IllegalStateException("Komponen gaji tanpa nominal pada " + period + ": "
+                    + String.join(", ", withoutAmount) + ". Isi nominalnya di halaman detail karyawan.");
+        }
+        return wages;
+    }
+
     private BigDecimal sumAdditions(List<PayrollAddition> additions, Employee employee, PayrollAdditionType type) {
         return additions.stream()
                 .filter(a -> a.getAdditionType() == type && a.getEmployee().getId().equals(employee.getId()))
@@ -190,7 +247,7 @@ public class PayrollService {
 
     /**
      * Record a bonus or THR for one employee. A run that was already calculated is recalculated with the
-     * same base salary and JKK class, so it can never be approved with figures that miss this income.
+     * same JKK class, so it can never be approved with figures that miss this income.
      */
     public PayrollAddition addAddition(UUID payrollRunId, UUID employeeId, PayrollAdditionType type,
                                        BigDecimal amount, String description) {
@@ -243,7 +300,7 @@ public class PayrollService {
     private void recalculateIfCalculated(PayrollRun payrollRun) {
         if (payrollRun.isCalculated()) {
             PayrollDetail first = payrollDetailRepository.findByPayrollRunId(payrollRun.getId()).getFirst();
-            calculatePayroll(payrollRun.getId(), first.getBaseSalary(), first.getJkkRiskClass());
+            calculatePayroll(payrollRun.getId(), first.getJkkRiskClass());
         }
     }
 
@@ -632,7 +689,7 @@ public class PayrollService {
         log.info("Scheduled payroll: created DRAFT for period {}", periodStr);
 
         if (Boolean.TRUE.equals(schedule.getAutoCalculate())) {
-            run = calculatePayroll(run.getId(), schedule.getBaseSalary(), schedule.getJkkRiskClass());
+            run = calculatePayroll(run.getId(), schedule.getJkkRiskClass());
             log.info("Scheduled payroll: calculated for period {}", periodStr);
         }
 

@@ -449,7 +449,7 @@ class ApiAuthorizationTest extends PlaywrightTestBase {
         c.add(new WriteCase("DELETE", "/api/salary-components" + r, none(), all(Permission.SALARY_COMPONENT_MANAGE)));
         c.add(new WriteCase("POST", "/api/payroll", data(Map.of("payrollPeriod", PAYROLL_PERIOD)),
                 all(Permission.PAYROLL_CREATE)));
-        c.add(new WriteCase("POST", "/api/payroll" + r + "/calculate", data(Map.of("baseSalary", 5000000)),
+        c.add(new WriteCase("POST", "/api/payroll" + r + "/calculate", data(Map.of("jkkRiskClass", 1)),
                 all(Permission.PAYROLL_CREATE)));
         c.add(new WriteCase("POST", "/api/payroll" + r + "/approve", none(), all(Permission.PAYROLL_APPROVE)));
         c.add(new WriteCase("POST", "/api/payroll" + r + "/post", none(), all(Permission.PAYROLL_POST)));
@@ -457,8 +457,7 @@ class ApiAuthorizationTest extends PlaywrightTestBase {
         c.add(new WriteCase("POST", "/api/payroll" + r + "/additions",
                 data(Map.of("employeeId", id, "type", "BONUS", "amount", 1000000)), all(Permission.PAYROLL_CREATE)));
         c.add(new WriteCase("DELETE", "/api/payroll" + r + "/additions" + r2, none(), all(Permission.PAYROLL_CREATE)));
-        c.add(new WriteCase("POST", "/api/payroll/schedule", data(Map.of("dayOfMonth", 25, "baseSalary", 5000000,
-                "jkkRiskClass", 1, "autoCalculate", true)), all(Permission.PAYROLL_CREATE, Permission.PAYROLL_APPROVE)));
+        c.add(new WriteCase("POST", "/api/payroll/schedule", data(Map.of("dayOfMonth", 25, "jkkRiskClass", 1, "autoCalculate", true)), all(Permission.PAYROLL_CREATE, Permission.PAYROLL_APPROVE)));
         c.add(new WriteCase("DELETE", "/api/payroll/schedule", none(),
                 all(Permission.PAYROLL_CREATE, Permission.PAYROLL_APPROVE)));
 

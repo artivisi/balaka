@@ -10,7 +10,6 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-import java.math.BigDecimal;
 
 @Entity
 @Table(name = "payroll_schedule")
@@ -24,10 +23,6 @@ public class PayrollSchedule extends TimestampedEntity {
     @Max(28)
     @Column(name = "day_of_month", nullable = false)
     private Integer dayOfMonth;
-
-    @NotNull
-    @Column(name = "base_salary", nullable = false, precision = 19, scale = 2)
-    private BigDecimal baseSalary;
 
     @NotNull
     @Min(1)

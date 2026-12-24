@@ -142,12 +142,7 @@ public class PayrollController {
             }
 
             // Create and calculate payroll
-            PayrollRun payrollRun = payrollService.createPayrollRun(period);
-            payrollRun = payrollService.calculatePayroll(
-                payrollRun.getId(),
-                form.getBaseSalary(),
-                form.getJkkRiskClass()
-            );
+            PayrollRun payrollRun = payrollService.createAndCalculatePayroll(period, form.getJkkRiskClass());
 
             redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE,
                 "Payroll untuk periode " + period.toString() + " berhasil dibuat dan dikalkulasi");
@@ -292,12 +287,11 @@ public class PayrollController {
     @PreAuthorize("hasAuthority('" + Permission.PAYROLL_CREATE + "')")
     public String recalculate(
             @PathVariable UUID id,
-            @RequestParam BigDecimal baseSalary,
-            @RequestParam(defaultValue = "1") int jkkRiskClass,
+            @RequestParam int jkkRiskClass,
             RedirectAttributes redirectAttributes
     ) {
         try {
-            payrollService.calculatePayroll(id, baseSalary, jkkRiskClass);
+            payrollService.calculatePayroll(id, jkkRiskClass);
             redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE,
                 "Payroll berhasil dikalkulasi ulang");
         } catch (Exception e) {
@@ -499,9 +493,6 @@ public class PayrollController {
         @NotBlank(message = "Periode wajib diisi")
         private String period;
 
-        @NotNull(message = "Gaji pokok wajib diisi")
-        private BigDecimal baseSalary = new BigDecimal("10000000");
-
         private int jkkRiskClass = 1;
 
         public String getPeriod() {
@@ -510,14 +501,6 @@ public class PayrollController {
 
         public void setPeriod(String period) {
             this.period = period;
-        }
-
-        public BigDecimal getBaseSalary() {
-            return baseSalary;
-        }
-
-        public void setBaseSalary(BigDecimal baseSalary) {
-            this.baseSalary = baseSalary;
         }
 
         public int getJkkRiskClass() {

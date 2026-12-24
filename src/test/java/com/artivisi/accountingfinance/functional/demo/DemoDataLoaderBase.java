@@ -51,6 +51,9 @@ import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertTha
 @Slf4j
 public abstract class DemoDataLoaderBase extends PlaywrightTestBase {
 
+    @org.springframework.beans.factory.annotation.Autowired
+    protected com.artivisi.accountingfinance.TestWages testWages;
+
     /**
      * Postings this loader failed to create.
      *
@@ -156,7 +159,7 @@ public abstract class DemoDataLoaderBase extends PlaywrightTestBase {
     protected int jkkRiskClass() { return 1; }
 
     /**
-     * Base salary for payroll UMR reference.
+     * Monthly wage assigned to every employee (Gaji Pokok component) before a payroll run.
      * Override in subclass if different.
      */
     protected long baseSalary() { return 5000000; }
@@ -613,7 +616,7 @@ public abstract class DemoDataLoaderBase extends PlaywrightTestBase {
         waitForPageLoad();
 
         page.locator("input[name='period']").fill(period.toString());
-        page.locator("input[name='baseSalary']").fill(String.valueOf(baseSalary()));
+        testWages.setForAllEmployees(java.math.BigDecimal.valueOf(baseSalary()));
         page.locator("select[name='jkkRiskClass']").selectOption(String.valueOf(jkkRiskClass()));
 
         tutorialScreenshot("payroll-form");

@@ -123,6 +123,9 @@ class WriteEndpointAuthorizationTest extends PlaywrightTestBase {
 
     private static Fixture fixture;
 
+    @Autowired
+    private com.artivisi.accountingfinance.TestWages testWages;
+
     @Autowired private UserRepository userRepository;
     @Autowired private PasswordEncoder passwordEncoder;
     @Autowired private ClientService clientService;
@@ -404,12 +407,11 @@ class WriteEndpointAuthorizationTest extends PlaywrightTestBase {
         Supplier<String> payrollState = () -> payrollRunRepository.findById(f.payrollRun.getId())
                 .map(r -> r.getStatus() + "|" + r.getTotalGross()).orElse("deleted")
                 + "|new=" + payrollRunRepository.existsByPayrollPeriod(NEW_PAYROLL_PERIOD.toString());
-        c.add(post("/payroll/create", form("period", NEW_PAYROLL_PERIOD.toString(), "baseSalary", "10000000",
-                "jkkRiskClass", "1"), any(Permission.PAYROLL_CREATE), payrollState));
+        c.add(post("/payroll/create", form("period", NEW_PAYROLL_PERIOD.toString(), "jkkRiskClass", "1"), any(Permission.PAYROLL_CREATE), payrollState));
         c.add(post(payroll + "/approve", form(), any(Permission.PAYROLL_APPROVE), payrollState));
         c.add(post(payroll + "/cancel", form("reason", "Batal"), any(Permission.PAYROLL_CANCEL), payrollState));
         c.add(post(payroll + "/post", form(), any(Permission.PAYROLL_POST), payrollState));
-        c.add(post(payroll + "/recalculate", form("baseSalary", "20000000"), any(Permission.PAYROLL_CREATE),
+        c.add(post(payroll + "/recalculate", form("jkkRiskClass", "1"), any(Permission.PAYROLL_CREATE),
                 payrollState));
         c.add(post(payroll + "/delete", form(), any(Permission.PAYROLL_CREATE), payrollState));
         Supplier<String> additionState = () -> payrollState.get()
@@ -641,7 +643,7 @@ class WriteEndpointAuthorizationTest extends PlaywrightTestBase {
         FiscalPeriod fiscalPeriod = fiscalPeriodService.getOrCreate(FISCAL_YEAR, 1);
 
         PayrollRun payrollRun = payrollService.createPayrollRun(PAYROLL_PERIOD);
-        payrollRun = payrollService.calculatePayroll(payrollRun.getId(), new BigDecimal("10000000"), 1);
+        payrollRun = testWages.calculate(payrollRun.getId(), new BigDecimal("10000000"), 1);
 
         ChartOfAccount prepaid = account("1.1.15");
         ChartOfAccount expense = account("5.1.05");
