@@ -15,9 +15,13 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.time.ZoneId;
 import java.time.LocalDateTime;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -136,13 +140,11 @@ public class DeviceAuthService {
      * current roles hold a permission the scope maps to.
      */
     public DeviceToken createAccessToken(User user, String clientId, String deviceName) {
-        // BCrypt has a 72-byte limit, so we use 32 bytes which gives us 64 hex chars
         String token = generateSecureToken(32);
-        String tokenHash = passwordEncoder.encode(token);
 
         DeviceToken deviceToken = new DeviceToken();
         deviceToken.setUser(user);
-        deviceToken.setTokenHash(tokenHash);
+        deviceToken.setTokenDigest(digest(token));
         deviceToken.setClientId(clientId);
         deviceToken.setDeviceName(deviceName);
         deviceToken.setScopes(ApiScope.allScopesJoined());
@@ -181,7 +183,7 @@ public class DeviceAuthService {
 
         DeviceToken deviceToken = new DeviceToken();
         deviceToken.setUser(user);
-        deviceToken.setTokenHash(passwordEncoder.encode(token));
+        deviceToken.setTokenDigest(digest(token));
         deviceToken.setClientId(clientId);
         deviceToken.setDeviceName("service:" + name);
         deviceToken.setScopes(scopes);
@@ -206,21 +208,36 @@ public class DeviceAuthService {
     }
 
     /**
-     * Validate access token and return associated user.
+     * Validate access token and return associated user. The token is found by its SHA-256 digest.
+     * A token issued before V030 has a BCrypt hash and no digest: it is matched against the tokens
+     * still without a digest, and its digest is stored so the next request finds it directly.
+     * The second step can be deleted once no active token lacks a digest
+     * (device.auth.token-expiry-days after the V030 deployment).
      */
-    @Transactional(readOnly = true)
     public Optional<DeviceToken> validateToken(String token) {
-        // Find all active tokens with users eagerly fetched
-        // (We can't query by token since we store hashes)
-        List<DeviceToken> allTokens = deviceTokenRepository.findAllActiveWithUser();
+        String digest = digest(token);
+        Optional<DeviceToken> found = deviceTokenRepository.findActiveByTokenDigestWithUser(digest);
+        if (found.isPresent()) {
+            return found;
+        }
 
-        for (DeviceToken deviceToken : allTokens) {
+        for (DeviceToken deviceToken : deviceTokenRepository.findActiveWithoutDigestWithUser()) {
             if (passwordEncoder.matches(token, deviceToken.getTokenHash())) {
-                return Optional.of(deviceToken);
+                deviceToken.setTokenDigest(digest);
+                return Optional.of(deviceTokenRepository.save(deviceToken));
             }
         }
 
         return Optional.empty();
+    }
+
+    private static String digest(String token) {
+        try {
+            byte[] hash = MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(hash);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 is not available", e);
+        }
     }
 
     /**

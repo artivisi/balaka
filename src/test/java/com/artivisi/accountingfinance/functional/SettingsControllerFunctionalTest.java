@@ -35,6 +35,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
+import com.artivisi.accountingfinance.security.ApiScope;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.io.IOException;
@@ -397,6 +398,41 @@ class SettingsControllerFunctionalTest extends PlaywrightTestBase {
     }
 
     @Test
+    @DisplayName("Should store a new token as its SHA-256 digest only and authenticate with it")
+    void shouldStoreNewTokenAsDigest() throws Exception {
+        User user = createUser(Role.ADMIN);
+        DeviceToken token = deviceAuthService.createAccessToken(user, "stl-dig-" + shortId(), "Laptop");
+
+        DeviceToken stored = deviceTokenRepository.findById(token.getId()).orElseThrow();
+        assertEquals(sha256Hex(token.getTokenHash()), stored.getTokenDigest());
+        assertNull(stored.getTokenHash());
+        assertEquals(200, apiStatus(token));
+        assertEquals(401, apiStatus(bearer(token.getTokenHash().replace('a', 'b').replace('1', '2') + "0")));
+    }
+
+    @Test
+    @DisplayName("Should accept a token issued before V030 and fill in its digest on first use")
+    void shouldAcceptPreDigestTokenAndFillDigest() throws Exception {
+        User user = createUser(Role.ADMIN);
+        String plaintext = UUID.randomUUID().toString().replace("-", "") + UUID.randomUUID().toString().replace("-", "");
+        DeviceToken legacy = new DeviceToken();
+        legacy.setUser(user);
+        legacy.setTokenHash(passwordEncoder.encode(plaintext));
+        legacy.setClientId("stl-old-" + shortId());
+        legacy.setDeviceName("Laptop lama");
+        legacy.setScopes(ApiScope.allScopesJoined());
+        legacy.setExpiresAt(LocalDateTime.now().plusDays(1));
+        legacy.setCreatedBy(user.getUsername());
+        UUID id = deviceTokenRepository.save(legacy).getId();
+        assertNull(deviceTokenRepository.findById(id).orElseThrow().getTokenDigest());
+
+        assertEquals(200, apiStatus(bearer(plaintext)));
+
+        assertEquals(sha256Hex(plaintext), deviceTokenRepository.findById(id).orElseThrow().getTokenDigest());
+        assertEquals(200, apiStatus(bearer(plaintext)));
+    }
+
+    @Test
     @DisplayName("Should refuse to revoke another user's device session")
     void shouldNotRevokeAnotherUsersDeviceSession() {
         User owner = createUser(Role.ADMIN);
@@ -628,6 +664,18 @@ class SettingsControllerFunctionalTest extends PlaywrightTestBase {
         } finally {
             api.dispose();
         }
+    }
+
+    /** A DeviceToken carrying only the plaintext, as issuance returns it. */
+    private static DeviceToken bearer(String plaintext) {
+        DeviceToken token = new DeviceToken();
+        token.setTokenHash(plaintext);
+        return token;
+    }
+
+    private static String sha256Hex(String value) throws Exception {
+        return java.util.HexFormat.of().formatHex(
+                java.security.MessageDigest.getInstance("SHA-256").digest(value.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
     }
 
     private User createUser(Role role) {

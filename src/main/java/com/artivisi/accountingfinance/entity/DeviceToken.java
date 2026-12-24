@@ -42,10 +42,15 @@ public class DeviceToken {
     @JoinColumn(name = "id_user", nullable = false)
     private User user;
 
-    @NotBlank(message = "Token hash is required")
+    /** BCrypt hash; only on tokens issued before V030. Detached copies returned at issuance carry the plaintext here. */
     @Size(max = 255)
-    @Column(name = "token_hash", nullable = false, length = 255)
+    @Column(name = "token_hash", length = 255)
     private String tokenHash;
+
+    /** SHA-256 of the token, hex. Null on a pre-V030 token until it is first presented. */
+    @Size(max = 64)
+    @Column(name = "token_digest", length = 64, unique = true)
+    private String tokenDigest;
 
     @Size(max = 100)
     @Column(name = "device_name", length = 100)

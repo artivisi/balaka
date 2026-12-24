@@ -24,6 +24,12 @@ public interface DeviceTokenRepository extends JpaRepository<DeviceToken, UUID> 
     @Query("SELECT COUNT(t) FROM DeviceToken t WHERE t.user = :user AND t.revokedAt IS NULL")
     long countActiveByUser(User user);
 
-    @Query("SELECT t FROM DeviceToken t JOIN FETCH t.user WHERE t.revokedAt IS NULL AND t.expiresAt > CURRENT_TIMESTAMP")
-    List<DeviceToken> findAllActiveWithUser();
+    @Query("SELECT t FROM DeviceToken t JOIN FETCH t.user WHERE t.tokenDigest = :digest "
+            + "AND t.revokedAt IS NULL AND t.expiresAt > CURRENT_TIMESTAMP")
+    Optional<DeviceToken> findActiveByTokenDigestWithUser(String digest);
+
+    /** Active tokens issued before V030 that have not been presented since. */
+    @Query("SELECT t FROM DeviceToken t JOIN FETCH t.user WHERE t.tokenDigest IS NULL "
+            + "AND t.revokedAt IS NULL AND t.expiresAt > CURRENT_TIMESTAMP")
+    List<DeviceToken> findActiveWithoutDigestWithUser();
 }
