@@ -64,7 +64,6 @@ class SelfServiceControllerFunctionalTest extends PlaywrightTestBase {
 
     @BeforeEach
     void setUp() {
-        // RateLimitFilter allows 10 login POSTs per client IP per minute
         context.setExtraHTTPHeaders(Map.of("X-Forwarded-For", "10.66." + RANDOM.nextInt(256) + "." + RANDOM.nextInt(256)));
         self = createLinkedEmployee();
         colleague = createLinkedEmployee();

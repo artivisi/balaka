@@ -59,8 +59,6 @@ class ServiceUserManagementTest extends PlaywrightTestBase {
 
     @BeforeEach
     void setup() {
-        // RateLimitFilter allows 10 login POSTs per client IP per minute; these tests log in several
-        // users, so each test gets its own client address.
         context.setExtraHTTPHeaders(Map.of("X-Forwarded-For", randomIp()));
         api = playwright.request().newContext(new APIRequest.NewContextOptions().setBaseURL(baseUrl())
                 .setExtraHTTPHeaders(Map.of("X-Forwarded-For", randomIp())));

@@ -99,8 +99,7 @@ class SecurityRegressionTest extends PlaywrightTestBase {
 
     @BeforeEach
     void setUp() {
-        // RateLimitFilter counts logins per client IP; each test gets its own address so the
-        // login-heavy tests below cannot exhaust a budget shared with the rest of the class.
+        // The audit-log tests assert this address on the rows they produce.
         clientIp = randomIp();
         context.setExtraHTTPHeaders(Map.of("X-Forwarded-For", clientIp));
     }
@@ -1108,32 +1107,6 @@ class SecurityRegressionTest extends PlaywrightTestBase {
             assertEquals(1, logs.size());
             assertEquals(clientIp, logs.getFirst().getIpAddress());
             assertTrue(logs.getFirst().getDetails().startsWith("Full data export: export-"), logs.getFirst().getDetails());
-        }
-    }
-
-    @Nested
-    @DisplayName("Rate Limiting")
-    class RateLimitingTests {
-
-        @Test
-        @DisplayName("Should rate limit bulk API requests per client IP")
-        void shouldRateLimitBulkApiRequests() {
-            User admin = userRepository.findByUsername("admin").orElseThrow();
-            String token = deviceAuthService.createServiceToken(admin, "secreg-" + uid(), "secreg",
-                    "templates:read", 60).getTokenHash();
-            APIRequestContext api = playwright.request().newContext(new APIRequest.NewContextOptions()
-                    .setBaseURL(baseUrl())
-                    .setExtraHTTPHeaders(Map.of("X-Forwarded-For", randomIp(), "Authorization", "Bearer " + token)));
-            try {
-                for (int i = 1; i <= 100; i++) {
-                    assertEquals(200, api.get("/api/templates").status(), "API request " + i);
-                }
-                APIResponse limited = api.get("/api/templates");
-                assertEquals(429, limited.status());
-                assertEquals("60", limited.headers().get("retry-after"));
-            } finally {
-                api.dispose();
-            }
         }
     }
 

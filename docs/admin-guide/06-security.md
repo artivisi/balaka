@@ -186,6 +186,12 @@ Konfigurasi di `SecurityConfig.java`:
 - Alamat email pengguna unik tanpa membedakan huruf besar/kecil (indeks `uk_users_email_lower`, migrasi V022). Migrasi V022 berhenti dengan pesan jika ada dua pengguna aktif dengan alamat yang sama; perbaiki datanya lalu jalankan ulang.
 - Event audit: `PASSWORD_CHANGED`, `PASSWORD_CHANGE_REQUIRED_SET`, `PASSWORD_CHANGE_REQUIRED_CLEARED`, `PASSWORD_RESET_REQUESTED`, `PASSWORD_RESET_COMPLETED`. Nilai password dan token tidak pernah dicatat.
 
+## Rate Limiting
+
+Aplikasi tidak membatasi jumlah request per alamat IP. Batas ini wajib diterapkan oleh _reverse proxy_. Role `nginx` menerapkannya untuk `/login` dan `/api/` melalui `limit_req` dan `limit_conn`, dengan nilai dari `nginx_rate_limit` dan `nginx_rate_limit_burst`.
+
+Instalasi tanpa _reverse proxy_, misalnya container yang port-nya dibuka langsung, hanya dilindungi oleh penguncian akun setelah 5 kali gagal login.
+
 ## API Security
 
 - Bearer token authentication untuk semua `/api/**` endpoint

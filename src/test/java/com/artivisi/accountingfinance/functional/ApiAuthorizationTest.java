@@ -95,8 +95,6 @@ class ApiAuthorizationTest extends PlaywrightTestBase {
 
     @BeforeEach
     void setUpApi() {
-        // RateLimitFilter allows 100 /api requests per client IP per minute; give each test its own
-        // client address so the endpoint matrix does not exhaust a budget shared across tests.
         api = playwright.request().newContext(new APIRequest.NewContextOptions().setBaseURL(baseUrl())
                 .setExtraHTTPHeaders(Map.of("X-Forwarded-For", "10.77." + RANDOM.nextInt(256) + "." + RANDOM.nextInt(256))));
     }

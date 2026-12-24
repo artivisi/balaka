@@ -58,7 +58,6 @@ class AccountPasswordFunctionalTest extends PlaywrightTestBase {
 
     @BeforeEach
     void setUpClientAddress() {
-        // RateLimitFilter allows 10 login POSTs per client IP per minute; each test gets its own address.
         context.setExtraHTTPHeaders(Map.of("X-Forwarded-For", randomIp()));
         api = playwright.request().newContext(new APIRequest.NewContextOptions().setBaseURL(baseUrl())
                 .setExtraHTTPHeaders(Map.of("X-Forwarded-For", randomIp())));

@@ -77,7 +77,7 @@ This application implements the following security controls:
 ### Audit & Monitoring
 - Comprehensive security audit logging
 - Failed login attempt tracking
-- Rate limiting on authentication endpoints
+- Rate limiting on authentication endpoints at the reverse proxy (nginx role); account lockout in the application
 
 ### Compliance
 - OWASP Top 10 (2021) mitigations

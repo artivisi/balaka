@@ -55,8 +55,6 @@ class PayrollReconciliationApiTest extends PlaywrightTestBase {
 
     @BeforeEach
     void setUp() throws Exception {
-        // RateLimitFilter allows 100 /api requests per minute per client IP (first X-Forwarded-For entry). fullYear
-        // alone sends ~70 and the class runs in well under a minute, so each test is its own client (TEST-NET-2).
         api = playwright.request().newContext(new APIRequest.NewContextOptions()
                 .setBaseURL(baseUrl())
                 .setExtraHTTPHeaders(Map.of("X-Forwarded-For", "198.51.100." + CLIENT_SEQ.incrementAndGet())));

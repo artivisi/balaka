@@ -99,7 +99,6 @@ class BankReconciliationApiTest extends PlaywrightTestBase {
 
     @BeforeEach
     void setUpApi() {
-        // RateLimitFilter allows 100 /api requests per client IP per minute; each test gets its own address.
         api = playwright.request().newContext(new APIRequest.NewContextOptions().setBaseURL(baseUrl())
                 .setExtraHTTPHeaders(Map.of("X-Forwarded-For",
                         "10.38." + RANDOM.nextInt(256) + "." + RANDOM.nextInt(256))));

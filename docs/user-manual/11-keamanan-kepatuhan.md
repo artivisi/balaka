@@ -162,19 +162,18 @@ Buka menu **Pengaturan** > **Privacy**.
 
 ## Rate Limiting
 
-### Login Endpoint
+Pembatasan jumlah request per alamat IP dikerjakan oleh _reverse proxy_ di depan aplikasi. Aplikasi sendiri tidak menghitung request per IP, sehingga instalasi wajib berada di belakang _reverse proxy_ yang menerapkan batas ini.
 
-| Parameter | Value |
-|-----------|-------|
-| Max requests | 10 per menit |
-| Block duration | 5 menit |
+Konfigurasi nginx bawaan (`deploy/ansible/roles/nginx`) menerapkan batas berikut untuk setiap alamat IP:
 
-### API Endpoints
+| Endpoint | Laju | Burst | Koneksi Bersamaan |
+|----------|------|-------|-------------------|
+| `/login` | `nginx_rate_limit` (contoh: 10 request per detik) | 5 | 10 |
+| `/api/` | `nginx_rate_limit` | `nginx_rate_limit_burst` (contoh: 20) | 20 |
 
-| Parameter | Value |
-|-----------|-------|
-| Max requests | 100 per menit |
-| Block duration | 1 menit |
+Request yang melewati batas dijawab HTTP 429.
+
+Percobaan login yang gagal dibatasi oleh aplikasi per akun, terlepas dari alamat IP. Lihat [Account Lockout](#account-lockout).
 
 ---
 

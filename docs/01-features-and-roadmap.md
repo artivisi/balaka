@@ -232,7 +232,7 @@ Indonesian accounting application for small businesses. Spring Boot 4.0 + Thymel
 **Authentication Hardening**
 - Password complexity (12+ chars, mixed requirements)
 - Account lockout (5 attempts, 30-minute lockout)
-- Rate limiting on login and API endpoints
+- Rate limiting on login and API endpoints at the reverse proxy (nginx role)
 - Session timeout (15 minutes)
 
 **Input Validation & Output Encoding**

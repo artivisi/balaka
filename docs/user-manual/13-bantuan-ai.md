@@ -198,7 +198,7 @@ Tanpa scope atau permission yang sesuai, request akan ditolak dengan HTTP 403.
 
 ### Batas Request dan Paginasi
 
-**Rate limit.** Setiap alamat IP mendapat jatah 100 request per 60 detik untuk seluruh endpoint `/api/`. Request yang melewati jatah ditolak dengan HTTP 429 dan header `Retry-After: 60`. Setelah menerima 429, AI menunggu selama nilai `Retry-After`, lalu mengirim ulang request yang sama. Untuk pekerjaan massal, misalnya posting puluhan transaksi atau membaca ledger banyak akun, AI memberi jeda antar-request supaya tetap di bawah jatah.
+**Rate limit.** Batas request per alamat IP diterapkan oleh _reverse proxy_ di depan aplikasi, dengan nilai yang diatur administrator server. Konfigurasi nginx bawaan mengizinkan 10 request per detik dengan burst 20 untuk seluruh endpoint `/api/`. Request yang melewati batas dijawab HTTP 429 tanpa header `Retry-After`. Setelah menerima 429, AI menunggu beberapa detik, lalu mengirim ulang request yang sama. Untuk pekerjaan massal, misalnya posting puluhan transaksi atau membaca ledger banyak akun, AI memberi jeda antar-request supaya tetap di bawah batas.
 
 **Paginasi.** Endpoint daftar mengembalikan hasil per halaman dan menerima parameter `page` (mulai dari 0), `size`, dan `sort`. Tanpa parameter `size`, satu halaman berisi 20 baris. Bagan akun biasanya berisi lebih dari 20 akun, sehingga `GET /api/accounts` tanpa `size` hanya menampilkan sebagian. AI meminta `GET /api/accounts?size=300`, atau membaca halaman berikutnya sampai `page.number` mencapai `page.totalPages - 1`. Informasi halaman ada di objek `page` pada respons:
 
@@ -1921,8 +1921,7 @@ Authorization: Bearer {accessToken}
 
 ### Rate Limiting
 
-- **Draft creation**: 10 requests/menit per IP
-- **Transaction posting**: 30 requests/menit per IP
+Batas request diterapkan oleh _reverse proxy_ di depan aplikasi. Lihat [Batas Request dan Paginasi](#batas-request-dan-paginasi).
 
 ### Error Codes
 
