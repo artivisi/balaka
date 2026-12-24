@@ -616,7 +616,11 @@ public class DecisionRequestService {
         }
         requireText(journal.description(), prefix + "keterangan jurnal");
         Optional<FiscalPeriod> period = fiscalPeriodService.findByDate(journal.transactionDate());
-        if (period.isPresent() && !period.get().canPostJournalEntry()) {
+        if (period.isEmpty()) {
+            throw new IllegalArgumentException(prefix
+                    + FiscalPeriodService.missingPeriodMessage(journal.transactionDate()));
+        }
+        if (!period.get().canPostJournalEntry()) {
             throw new IllegalArgumentException(prefix + "tanggal jurnal " + journal.transactionDate() + " jatuh di periode "
                     + period.get().getPeriodDisplayName() + " yang berstatus " + period.get().getStatus().getIndonesianName()
                     + "; jurnal hanya untuk periode terbuka");

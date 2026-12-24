@@ -331,6 +331,8 @@ Untuk membuat 12 periode sekaligus:
 
 Atau buat periode satuan via **Periode Baru** (pilih tahun dan bulan manual).
 
+Transaksi hanya dapat diposting ke bulan yang periodenya sudah dibuat. Posting ke bulan tanpa periode ditolak dengan pesan `Periode fiskal <bulan> <tahun> belum dibuat`. Buat periode tahun berikutnya sebelum transaksi pertama tahun itu diposting.
+
 ### Status Periode
 
 | Status | Label | Arti |

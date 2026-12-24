@@ -29,7 +29,7 @@ public class FiscalPeriod extends TimestampedEntity {
 
     @NotNull(message = "Tahun wajib diisi")
     @Min(value = 2000, message = "Tahun minimal 2000")
-    @Max(value = 2100, message = "Tahun maksimal 2100")
+    @Max(value = 9999, message = "Tahun maksimal 9999")
     @Column(name = "year", nullable = false)
     private Integer year;
 

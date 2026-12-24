@@ -514,6 +514,29 @@ class DraftAndTransactionCorrectionApiTest extends PlaywrightTestBase {
         }
 
         @Test
+        @DisplayName("Should refuse posting into a month without a fiscal period and name the month")
+        void shouldRefusePostingWithoutFiscalPeriod() throws Exception {
+            // Reserved 2007-09: the period every test context starts with is removed for this test
+            assertThat(jdbc.update("DELETE FROM fiscal_periods WHERE year = 2007 AND month = 9")).isEqualTo(1);
+            try {
+                Map<String, Object> request = directRequest(ELECTRICITY, 125000, "Posting tanpa periode fiskal");
+                request.put("transactionDate", "2007-09-10");
+                request.put("accountSlots", Map.of("BANK", accountId("1.1.02")));
+
+                APIResponse response = apiContext.post("/api/transactions", jsonBody(request));
+
+                assertApiError(response, 409, "CONFLICT",
+                        "Periode fiskal September 2007 belum dibuat. Buat di Master Data > Periode Fiskal, lalu ulangi.");
+                assertThat(jdbc.queryForObject("""
+                        SELECT COUNT(*) FROM transactions
+                        WHERE description = 'Posting tanpa periode fiskal' AND status = 'POSTED'""", Integer.class))
+                        .isZero();
+            } finally {
+                jdbc.update("INSERT INTO fiscal_periods (year, month, status) VALUES (2007, 9, 'OPEN')");
+            }
+        }
+
+        @Test
         @DisplayName("Should reject void when the fiscal period is closed and leave the ledger unchanged")
         void shouldRejectVoidInClosedPeriod() throws Exception {
             Map<String, Object> request = directRequest(ELECTRICITY, 125000, "Void in closed period");

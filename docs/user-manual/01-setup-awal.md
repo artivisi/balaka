@@ -258,8 +258,11 @@ Buka menu **Periode Fiskal** di sidebar.
 
 | Status | Arti |
 |--------|------|
-| OPEN | Periode aktif, transaksi dapat dicatat |
-| CLOSED | Periode ditutup, transaksi tidak dapat dicatat |
+| OPEN | Periode aktif, transaksi dapat diposting |
+| MONTH_CLOSED | Bulan ditutup, transaksi tidak dapat diposting |
+| TAX_FILED | SPT sudah dilaporkan, periode tidak dapat dibuka kembali |
+
+Bulan yang periodenya belum dibuat menolak posting. Cara membuat periode satu tahun: [Periode Fiskal](04-perpajakan.md#periode-fiskal).
 
 ---
 

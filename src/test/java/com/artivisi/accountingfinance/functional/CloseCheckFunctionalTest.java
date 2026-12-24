@@ -69,7 +69,7 @@ class CloseCheckFunctionalTest extends PlaywrightTestBase {
         detail.setCounterpartyName("Pemasok UI");
         taxDetailRepository.save(detail);
         String number = posted(trx);
-        FiscalPeriod march = fiscalPeriodService.create(2016, 3);
+        FiscalPeriod march = fiscalPeriodService.getOrCreate(2016, 3);
 
         navigateTo("/fiscal-periods/" + march.getId());
         waitForPageLoad();
@@ -86,7 +86,7 @@ class CloseCheckFunctionalTest extends PlaywrightTestBase {
         assertThat(taxCredit.getByTestId("close-check-message"))
                 .hasText("SPT Tahunan PPh Badan 2015 belum tercatat dilaporkan per 2016-03-31.");
 
-        FiscalPeriod april = fiscalPeriodService.create(2016, 4);
+        FiscalPeriod april = fiscalPeriodService.getOrCreate(2016, 4);
         navigateTo("/fiscal-periods/" + april.getId());
         waitForPageLoad();
         assertThat(page.getByTestId("close-check-CUT_OFF").getByTestId("close-check-finding")

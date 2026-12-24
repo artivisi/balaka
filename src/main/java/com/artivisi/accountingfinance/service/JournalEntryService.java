@@ -41,6 +41,7 @@ public class JournalEntryService {
     private final TransactionRepository transactionRepository;
     private final JournalTemplateRepository journalTemplateRepository;
     private final TransactionSequenceRepository transactionSequenceRepository;
+    private final FiscalPeriodService fiscalPeriodService;
 
     // Helper to calculate balance based on account's normal balance
     private BigDecimal calculateBalance(NormalBalance normalBalance, BigDecimal debit, BigDecimal credit) {
@@ -384,6 +385,8 @@ public class JournalEntryService {
         if (!transaction.isDraft()) {
             throw new IllegalStateException("Cannot post journal entry with status: " + transaction.getStatus());
         }
+
+        fiscalPeriodService.validatePeriodOpenForPosting(transaction.getTransactionDate());
 
         // Get ALL entries for this transaction (not just the one passed in)
         List<JournalEntry> entries = journalEntryRepository.findByTransactionIdOrderByLineOrderAsc(transaction.getId());

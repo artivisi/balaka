@@ -280,10 +280,10 @@ class FiscalPeriodServiceTest {
     class PostingValidationTests {
 
         @Test
-        @DisplayName("Should validate period open for posting - true for non-existent period")
-        void shouldValidatePeriodOpenForPostingTrueForNonExistentPeriod() {
+        @DisplayName("Should validate period open for posting - false for non-existent period")
+        void shouldValidatePeriodOpenForPostingFalseForNonExistentPeriod() {
             boolean isOpen = fiscalPeriodService.isPeriodOpenForPosting(LocalDate.of(2088, 1, 15));
-            assertThat(isOpen).isTrue();
+            assertThat(isOpen).isFalse();
         }
 
         @Test
@@ -307,10 +307,12 @@ class FiscalPeriodServiceTest {
         }
 
         @Test
-        @DisplayName("Should not throw for posting validation on non-existent period")
-        void shouldNotThrowForPostingValidationOnNonExistentPeriod() {
-            // Should not throw for non-existent period
-            fiscalPeriodService.validatePeriodOpenForPosting(LocalDate.of(2085, 1, 15));
+        @DisplayName("Posting validation refuses a month without a fiscal period and names it")
+        void shouldRefusePostingValidationOnNonExistentPeriod() {
+            assertThatThrownBy(() -> fiscalPeriodService.validatePeriodOpenForPosting(LocalDate.of(2085, 1, 15)))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessage("Periode fiskal Januari 2085 belum dibuat. "
+                            + "Buat di Master Data > Periode Fiskal, lalu ulangi.");
         }
 
         @Test

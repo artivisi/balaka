@@ -148,17 +148,30 @@ public class FiscalPeriodService {
         return fiscalPeriodRepository.save(period);
     }
 
+    /** False when the month is closed or filed, and when it has no fiscal period. */
     public boolean isPeriodOpenForPosting(LocalDate date) {
-        Optional<FiscalPeriod> period = findByDate(date);
-        return period.map(FiscalPeriod::canPostJournalEntry).orElse(true);
+        return findByDate(date).filter(FiscalPeriod::canPostJournalEntry).isPresent();
     }
 
+    /** The month's fiscal period must exist and be open; a month without a period is refused. */
     public void validatePeriodOpenForPosting(LocalDate date) {
-        Optional<FiscalPeriod> period = findByDate(date);
-        if (period.isPresent() && !period.get().canPostJournalEntry()) {
+        FiscalPeriod period = requirePeriod(date);
+        if (!period.canPostJournalEntry()) {
             throw new IllegalStateException("Cannot post journal entry. Fiscal period " +
-                    period.get().getPeriodDisplayName() + " is " + period.get().getStatus().getIndonesianName());
+                    period.getPeriodDisplayName() + " is " + period.getStatus().getIndonesianName());
         }
+    }
+
+    public FiscalPeriod requirePeriod(LocalDate date) {
+        return findByDate(date).orElseThrow(() -> new IllegalStateException(missingPeriodMessage(date)));
+    }
+
+    public static String missingPeriodMessage(LocalDate date) {
+        FiscalPeriod missing = new FiscalPeriod();
+        missing.setYear(date.getYear());
+        missing.setMonth(date.getMonthValue());
+        return "Periode fiskal " + missing.getPeriodDisplayName()
+                + " belum dibuat. Buat di Master Data > Periode Fiskal, lalu ulangi.";
     }
 
     /**

@@ -83,10 +83,8 @@ class RecurringSchedulerTest extends PlaywrightTestBase {
     @DisplayName("A failing item is logged FAILED in its own transaction and the other items still commit")
     void failingItemDoesNotRollBackOthers() {
         // Reserved 2000-01: a closed period makes the auto-post of that item throw inside TransactionService.post
-        assertThat(fiscalPeriodRepository.findByYearAndMonth(2000, 1)).isEmpty();
-        FiscalPeriod closed = new FiscalPeriod();
-        closed.setYear(2000);
-        closed.setMonth(1);
+        FiscalPeriod closed = fiscalPeriodRepository.findByYearAndMonth(2000, 1).orElseThrow();
+        assertThat(closed.getStatus()).isEqualTo(FiscalPeriodStatus.OPEN);
         closed.setStatus(FiscalPeriodStatus.MONTH_CLOSED);
         closed = fiscalPeriodRepository.save(closed);
         RecurringTransaction failing = createTestRecurring("Scheduler Closed Period", LocalDate.of(2000, 1, 15));
@@ -119,7 +117,8 @@ class RecurringSchedulerTest extends PlaywrightTestBase {
             RecurringTransaction cleanup = recurringTransactionRepository.findById(failing.getId()).orElseThrow();
             cleanup.setStatus(RecurringStatus.PAUSED);
             recurringTransactionRepository.save(cleanup);
-            fiscalPeriodRepository.delete(closed);
+            closed.setStatus(FiscalPeriodStatus.OPEN);
+            fiscalPeriodRepository.save(closed);
         }
     }
 

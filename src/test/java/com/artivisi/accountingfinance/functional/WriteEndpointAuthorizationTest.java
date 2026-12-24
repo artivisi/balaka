@@ -638,7 +638,7 @@ class WriteEndpointAuthorizationTest extends PlaywrightTestBase {
         var template = templateRepository.findByTemplateNameAndIsCurrentVersionTrue(TEMPLATE_NAME)
                 .orElseThrow(() -> new IllegalStateException("Seeded template missing: " + TEMPLATE_NAME));
 
-        FiscalPeriod fiscalPeriod = fiscalPeriodService.create(FISCAL_YEAR, 1);
+        FiscalPeriod fiscalPeriod = fiscalPeriodService.getOrCreate(FISCAL_YEAR, 1);
 
         PayrollRun payrollRun = payrollService.createPayrollRun(PAYROLL_PERIOD);
         payrollRun = payrollService.calculatePayroll(payrollRun.getId(), new BigDecimal("10000000"), 1);
