@@ -55,7 +55,7 @@ Indonesian accounting application for small businesses. Spring Boot 4.1 + Thymel
 - **Tax Audit Workspace (issue #51):** ✅ Complete (`/tax-audit` year view with trace to ledger line and links to invoice/faktur/bupot/contract/bank line/filing; append-only inquiry cases with disclosure ZIP export; archive ZIP+manifest import with PostgreSQL full-text search; evidence required at posting from `company_config.evidence_required_from`; V016)
 - **TOTP MFA (PR #60):** ✅ Complete (RFC 6238 second factor, required for ADMIN/OWNER by `app.mfa.required-roles`, recovery codes, admin reset, `MfaEnforcementFilter`, V021)
 - **User credentials (issue #61):** ✅ Complete (`/account/password` for every role, `password_change_required` forced change after an administrator sets a password with web redirect and API 403, sessions ended via `credentials_changed_at` + `StaleSessionFilter`, device tokens revoked on every change, email reset with hashed single-use tokens via `spring-boot-starter-mail` (off by default, `app.password-reset.*`), V022)
-- **Test Suite Audit 2026-09:** ✅ Complete (~80 classes rewritten to verify real behavior; web + API authorization hardening; V006/V007), released in 2026.11-RELEASE. Open-decisions backlog: `docs/test-suite-audit-2026-09.md`. Test rules + reserved test years: `docs/developer-guide/extending/05-testing.md`
+- **Test Suite Audit 2026-09:** ✅ Complete (~80 classes rewritten to verify real behavior; web + API authorization hardening; V006/V007), released in 2026.11-RELEASE. Open-decisions backlog: moved to the private deploy repo, `review-2026-12/`. Test rules + reserved test years: `docs/developer-guide/extending/05-testing.md`
 - **Production guards (PR #55):** ✅ Complete (startup fails under the `production` profile without an encryption key, with the seeded admin, or with an empty users table and setup disabled; `deploy.yml` migrates in bootstrap mode and rolls back to the previous release on a failed step)
 - **Monthly tax check (issue #67):** ✅ Complete (`reportedLines` per SPT line on `/api/tax-filings`, `PPH25` filing type, Coretax lists via `/api/tax-reference/{type}` with raw rows and optional export file, `/api/close-checks/tax-filings` + `/reports/tax-check` with per-masa explanations, `PREPAID_PPH25` account role, `app.tax-check.tolerance`, V027; 2026.12.1: `PPH4A2_SEWA` line with roles `RENT_PPH42`/`PREPAID_RENT_PPH42`, FP03 on harga jual, PPh 23 bupot matched by counterparty NPWP + DPP, bupot AMENDMENT/duplicate collapse, V028)
 - **Access cleanup 2026-11-20:** ✅ Complete (OpenAPI spec and Swagger UI require a Bearer token or login; EMPLOYEE lands on `/self-service/payslips` with a Layanan Mandiri menu; client/vendor search require `CLIENT_VIEW`/`VENDOR_VIEW`)
@@ -213,6 +213,6 @@ Frontend assets (Tailwind, Alpine) are built automatically during Maven `generat
 
 ## Current Focus
 
-Phases 0-20 and the 2026-09 test-suite audit are complete. Remaining known defects and pending decisions: Open Decisions in `docs/test-suite-audit-2026-09.md`.
+Phases 0-20 and the 2026-09 test-suite audit are complete. Remaining known defects and pending decisions are tracked outside this repository, in the private deploy repo under `review-2026-12/` (milestones 1-5; commits reference item IDs such as `R-02`).
 
 See `docs/06-implementation-plan.md` for full plan
