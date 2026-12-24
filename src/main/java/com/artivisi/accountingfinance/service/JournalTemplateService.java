@@ -5,6 +5,7 @@ import com.artivisi.accountingfinance.entity.JournalTemplate;
 import com.artivisi.accountingfinance.entity.JournalTemplateLine;
 import com.artivisi.accountingfinance.entity.JournalTemplateTag;
 import com.artivisi.accountingfinance.enums.TemplateCategory;
+import com.artivisi.accountingfinance.exception.MissingConfigurationException;
 import com.artivisi.accountingfinance.repository.ChartOfAccountRepository;
 import com.artivisi.accountingfinance.repository.JournalTemplateLineRepository;
 import com.artivisi.accountingfinance.repository.JournalTemplateRepository;
@@ -71,6 +72,21 @@ public class JournalTemplateService {
                 .orElseThrow(() -> new EntityNotFoundException("Template not found with id: " + id));
     }
 
+    /** A template the application posts through ({@link RequiredTemplates}); absence is a configuration error. */
+    public JournalTemplate requireByName(String templateName) {
+        return journalTemplateRepository.findByTemplateNameAndIsCurrentVersionTrue(templateName)
+                .orElseThrow(() -> new MissingConfigurationException(
+                        "Template jurnal \"" + templateName + "\" tidak ditemukan. "
+                                + "Buat template dengan nama itu di Master Data > Template Jurnal."));
+    }
+
+    private static void refuseIfRequired(JournalTemplate template, String action) {
+        if (RequiredTemplates.NAMES.contains(template.getTemplateName())) {
+            throw new IllegalStateException("Template \"" + template.getTemplateName() + "\" tidak dapat "
+                    + action + ": aplikasi mencarinya dengan nama ini saat membuat jurnal.");
+        }
+    }
+
     public JournalTemplate findByIdWithLines(UUID id) {
         return journalTemplateRepository.findByIdWithLines(id)
                 .orElseThrow(() -> new EntityNotFoundException("Template not found with id: " + id));
@@ -88,6 +104,10 @@ public class JournalTemplateService {
 
         if (existing.getIsSystem()) {
             throw new IllegalStateException("Cannot modify system template");
+        }
+
+        if (!existing.getTemplateName().equals(templateData.getTemplateName())) {
+            refuseIfRequired(existing, "diganti namanya");
         }
 
         // Check if template is in use by any transaction
@@ -256,6 +276,7 @@ public class JournalTemplateService {
         if (template.getIsSystem()) {
             throw new IllegalStateException("Cannot deactivate system template");
         }
+        refuseIfRequired(template, "dinonaktifkan");
         template.setActive(false);
         journalTemplateRepository.save(template);
     }
@@ -266,6 +287,7 @@ public class JournalTemplateService {
         if (template.getIsSystem()) {
             throw new IllegalStateException("Cannot delete system template");
         }
+        refuseIfRequired(template, "dihapus");
         journalTemplateRepository.delete(template);
     }
 

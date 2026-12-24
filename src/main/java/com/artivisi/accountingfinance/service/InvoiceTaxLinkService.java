@@ -34,7 +34,7 @@ import java.util.UUID;
 @Transactional
 public class InvoiceTaxLinkService {
 
-    public static final String BUPOT_TEMPLATE = "Pemotongan PPh 23 oleh Pelanggan";
+    public static final String BUPOT_TEMPLATE = RequiredTemplates.CUSTOMER_WITHHOLDING;
     private static final String INVOICE_SOURCE = "INVOICE";
 
     private final InvoiceRepository invoiceRepository;

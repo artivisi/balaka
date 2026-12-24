@@ -6,6 +6,7 @@ import com.artivisi.accountingfinance.entity.JournalTemplate;
 import com.artivisi.accountingfinance.entity.Transaction;
 import com.artivisi.accountingfinance.entity.TransactionSequence;
 import com.artivisi.accountingfinance.enums.TransactionStatus;
+import com.artivisi.accountingfinance.exception.MissingConfigurationException;
 import com.artivisi.accountingfinance.repository.ChartOfAccountRepository;
 import com.artivisi.accountingfinance.repository.JournalEntryRepository;
 import com.artivisi.accountingfinance.repository.JournalTemplateRepository;
@@ -26,7 +27,6 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
 /**
  * Service for fiscal year closing operations.
@@ -51,9 +51,6 @@ public class FiscalYearClosingService {
     private static final String CLOSING_REF_PREFIX = "CLOSING-";
     private static final String YEAR_SUFFIX = " - Tahun ";
     private static final String SEQ_TYPE_FISCAL_CLOSING = "FISCAL_CLOSING";
-
-    // Fiscal Year Closing template ID (from V004 seed data)
-    private static final UUID CLOSING_TEMPLATE_ID = UUID.fromString("e0000000-0000-0000-0000-000000000098");
 
     private final JournalEntryRepository journalEntryRepository;
     private final ChartOfAccountRepository chartOfAccountRepository;
@@ -176,9 +173,9 @@ public class FiscalYearClosingService {
     }
 
     private JournalTemplate getClosingTemplate() {
-        return journalTemplateRepository.findById(CLOSING_TEMPLATE_ID)
-                .or(() -> journalTemplateRepository.findByTemplateNameAndIsCurrentVersionTrue("Jurnal Penutup Tahun"))
-                .orElseThrow(() -> new IllegalStateException("Fiscal year closing template not found"));
+        return journalTemplateRepository.findByTemplateNameAndIsCurrentVersionTrue(RequiredTemplates.YEAR_CLOSING)
+                .orElseThrow(() -> new MissingConfigurationException("Template jurnal \""
+                        + RequiredTemplates.YEAR_CLOSING + "\" tidak ditemukan"));
     }
 
     private ChartOfAccount getAccountByCode(String code, String name) {

@@ -19,7 +19,6 @@ import com.artivisi.accountingfinance.repository.PayrollRunRepository;
 import com.artivisi.accountingfinance.repository.TransactionRepository;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -56,13 +55,11 @@ import java.util.stream.IntStream;
 @Transactional(readOnly = true)
 public class PayrollReconciliationService {
 
-    static final String PAYROLL_TEMPLATE_NAME = "Post Gaji Bulanan";
+    static final String PAYROLL_TEMPLATE_NAME = RequiredTemplates.PAYROLL;
 
     private static final Pattern SALARY_FORMULA = Pattern.compile("\\b(grossSalary|bonus|thr)\\b");
     private static final Pattern PPH21_FORMULA = Pattern.compile("\\bpph21\\b");
 
-    @Value("${app.payroll.template-id}")
-    private UUID payrollTemplateId;
 
     private final PayrollRunRepository payrollRunRepository;
     private final PayrollDetailRepository payrollDetailRepository;
@@ -82,16 +79,15 @@ public class PayrollReconciliationService {
         this.transactionRepository = transactionRepository;
     }
 
-    /** The template payroll posts through: the configured id, else the seed pack's template name. */
+    /** The template payroll posts through, found by name. */
     public JournalTemplate resolvePayrollTemplate() {
         return findPayrollTemplate()
-                .orElseThrow(() -> new IllegalStateException("Template payroll tidak ditemukan (id: "
-                        + payrollTemplateId + ", name: " + PAYROLL_TEMPLATE_NAME + ")"));
+                .orElseThrow(() -> new IllegalStateException("Template payroll \""
+                        + PAYROLL_TEMPLATE_NAME + "\" tidak ditemukan"));
     }
 
     private Optional<JournalTemplate> findPayrollTemplate() {
-        return journalTemplateRepository.findByIdWithLines(payrollTemplateId)
-                .or(() -> journalTemplateRepository.findByTemplateNameWithLines(PAYROLL_TEMPLATE_NAME));
+        return journalTemplateRepository.findByTemplateNameWithLines(PAYROLL_TEMPLATE_NAME);
     }
 
     /**
@@ -103,7 +99,7 @@ public class PayrollReconciliationService {
         Optional<JournalTemplate> template = findPayrollTemplate();
         String problem;
         if (template.isEmpty()) {
-            problem = "template payroll tidak ditemukan (id " + payrollTemplateId + ", nama " + PAYROLL_TEMPLATE_NAME + ")";
+            problem = "template payroll \"" + PAYROLL_TEMPLATE_NAME + "\" tidak ditemukan";
         } else if (templateAccounts(template.get(), JournalPosition.DEBIT, SALARY_FORMULA).isEmpty()) {
             problem = "template payroll \"" + template.get().getTemplateName()
                     + "\" tidak punya baris debit berakun tetap dengan formula grossSalary, bonus, atau thr";

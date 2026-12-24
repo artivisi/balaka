@@ -31,7 +31,7 @@ import java.util.UUID;
 @Transactional
 public class WithholdingDepositService {
 
-    public static final String DEPOSIT_TEMPLATE = "Setor PPh Dipotong";
+    public static final String DEPOSIT_TEMPLATE = RequiredTemplates.WITHHOLDING_DEPOSIT;
     public static final String SOURCE_DOCUMENT_TYPE = "WITHHOLDING_DEPOSIT";
 
     private final WithholdingDepositRepository depositRepository;

@@ -155,7 +155,6 @@ Saat `true`, setiap halaman menampilkan banner peringatan bahwa ini adalah insta
 
 | Property | Default | Keterangan |
 |----------|---------|------------|
-| `app.payroll.template-id` | `e0000000-...000014` | UUID template jurnal untuk posting payroll |
 | `app.payroll.schedule-cron` | `0 30 6 * * *` | Jadwal cron pengecekan payroll (06:30 WIB) |
 
 ## Document Storage

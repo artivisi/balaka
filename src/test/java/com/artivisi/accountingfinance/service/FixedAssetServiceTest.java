@@ -569,11 +569,9 @@ class FixedAssetServiceTest {
             entry.setStatus(DepreciationEntryStatus.PENDING);
             DepreciationEntry savedEntry = depreciationEntryRepository.save(entry);
 
-            // Remove the only resolvable template: the fixed-id one is named
-            // "Penyusutan Aset Tetap", so the name fallback ("Penyusutan Aset")
-            // does not match once this is gone.
-            journalTemplateRepository.deleteById(
-                    UUID.fromString("e0000000-0000-0000-0000-000000000016"));
+            // The template is found by name only
+            journalTemplateRepository.delete(journalTemplateRepository
+                    .findByTemplateNameAndIsCurrentVersionTrue("Penyusutan Aset").orElseThrow());
             journalTemplateRepository.flush();
 
             assertThatThrownBy(() -> fixedAssetService.postDepreciationEntry(savedEntry.getId(), "tester"))

@@ -49,8 +49,8 @@ import java.util.stream.Collectors;
 @Slf4j
 public class AssetDisposalService {
 
-    public static final String SALE_TEMPLATE = "Pelepasan Aset Tetap";
-    public static final String NON_SALE_TEMPLATE = "Penghapusan Aset Tetap";
+    public static final String SALE_TEMPLATE = RequiredTemplates.ASSET_SALE;
+    public static final String NON_SALE_TEMPLATE = RequiredTemplates.ASSET_WRITE_OFF;
     public static final String SOURCE_DOCUMENT_TYPE = "ASSET_DISPOSAL";
     public static final String GAIN_ACCOUNT = "Laba Penjualan Aset";
     public static final String LOSS_ACCOUNT = "Rugi Penjualan Aset";

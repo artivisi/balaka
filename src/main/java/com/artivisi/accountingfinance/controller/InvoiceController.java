@@ -17,6 +17,10 @@ import com.artivisi.accountingfinance.service.ClientService;
 import com.artivisi.accountingfinance.service.CompanyBankAccountService;
 import com.artivisi.accountingfinance.service.CompanyConfigService;
 import com.artivisi.accountingfinance.service.InvoiceService;
+import com.artivisi.accountingfinance.service.JournalTemplateService;
+import com.artivisi.accountingfinance.service.RequiredTemplates;
+import com.artivisi.accountingfinance.exception.MissingConfigurationException;
+import com.artivisi.accountingfinance.entity.JournalTemplate;
 import com.artivisi.accountingfinance.service.InvoiceTaxLinkService;
 import com.artivisi.accountingfinance.service.SalesTaxChainService;
 import com.artivisi.accountingfinance.service.ProductService;
@@ -68,6 +72,7 @@ public class InvoiceController {
     private static final String VIEW_FORM = "invoices/form";
 
     private final InvoiceService invoiceService;
+    private final JournalTemplateService journalTemplateService;
     private final InvoiceTaxLinkService invoiceTaxLinkService;
     private final SalesTaxChainService salesTaxChainService;
     private final ClientService clientService;
@@ -306,8 +311,14 @@ public class InvoiceController {
         }
 
         // Redirect to transaction form with invoice id and receipt template
-        // Template: Terima Pelunasan Piutang (e0000000-0000-0000-0000-000000000010)
-        return "redirect:/transactions/new?invoiceId=" + invoice.getId() + "&templateId=e0000000-0000-0000-0000-000000000010";
+        JournalTemplate receiptTemplate;
+        try {
+            receiptTemplate = journalTemplateService.requireByName(RequiredTemplates.INVOICE_RECEIPT);
+        } catch (MissingConfigurationException e) {
+            redirectAttributes.addFlashAttribute(ATTR_ERROR_MESSAGE, e.getMessage());
+            return REDIRECT_INVOICES_PREFIX + invoiceNumber;
+        }
+        return "redirect:/transactions/new?invoiceId=" + invoice.getId() + "&templateId=" + receiptTemplate.getId();
     }
 
     @PostMapping("/{invoiceNumber}/mark-paid")

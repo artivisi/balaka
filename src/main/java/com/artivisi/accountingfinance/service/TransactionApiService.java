@@ -58,7 +58,7 @@ public class TransactionApiService {
     private static final String ERR_DRAFT_NOT_FOUND = "Draft not found: ";
     private static final String META_CATEGORY = "category";
 
-    private static final String MANUAL_ENTRY_TEMPLATE_NAME = "Jurnal Manual";
+    private static final String MANUAL_ENTRY_TEMPLATE_NAME = RequiredTemplates.MANUAL_ENTRY;
 
     private final DraftTransactionService draftTransactionService;
     private final TransactionService transactionService;

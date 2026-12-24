@@ -47,10 +47,10 @@ public class InventoryService {
     private final TransactionService transactionService;
 
     // Template names for inventory journal entries (lookup by name, not hardcoded UUID)
-    private static final String PURCHASE_TEMPLATE_NAME = "Pembelian Persediaan";
-    private static final String SALE_TEMPLATE_NAME = "Penjualan Persediaan";
-    private static final String ADJUSTMENT_IN_TEMPLATE_NAME = "Penyesuaian Persediaan Masuk";
-    private static final String ADJUSTMENT_OUT_TEMPLATE_NAME = "Penyesuaian Persediaan Keluar";
+    private static final String PURCHASE_TEMPLATE_NAME = RequiredTemplates.INVENTORY_PURCHASE;
+    private static final String SALE_TEMPLATE_NAME = RequiredTemplates.INVENTORY_SALE;
+    private static final String ADJUSTMENT_IN_TEMPLATE_NAME = RequiredTemplates.INVENTORY_ADJUSTMENT_IN;
+    private static final String ADJUSTMENT_OUT_TEMPLATE_NAME = RequiredTemplates.INVENTORY_ADJUSTMENT_OUT;
 
     /**
      * Record an inventory purchase.

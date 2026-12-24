@@ -308,7 +308,7 @@ INSERT INTO journal_template_lines (id, id_journal_template, id_account, positio
 ('e1000000-0000-0000-0000-000000000033', 'e0000000-0000-0000-0000-000000000015', NULL, 'CREDIT', 'assetCost', 2, 'Pembayaran dari bank/hutang', 'BANK');
 
 INSERT INTO journal_templates (id, template_name, category, cash_flow_category, template_type, description, is_system, active) VALUES
-('e0000000-0000-0000-0000-000000000016', 'Penyusutan Aset Tetap', 'EXPENSE', 'OPERATING', 'SIMPLE', 'Template untuk mencatat penyusutan aset tetap bulanan. Variabel: depreciationAmount', TRUE, TRUE);
+('e0000000-0000-0000-0000-000000000016', 'Penyusutan Aset', 'EXPENSE', 'OPERATING', 'SIMPLE', 'Template untuk mencatat penyusutan aset tetap bulanan. Variabel: depreciationAmount', TRUE, TRUE);
 
 INSERT INTO journal_template_lines (id, id_journal_template, id_account, position, formula, line_order, description, account_hint) VALUES
 ('e1000000-0000-0000-0000-000000000034', 'e0000000-0000-0000-0000-000000000016', '50000000-0000-0000-0000-000000000107', 'DEBIT', 'depreciationAmount', 1, 'Beban penyusutan', NULL),

@@ -34,7 +34,7 @@ import java.util.UUID;
 public class JournalEntryService {
 
     // Manual Journal Entry template name (looked up dynamically)
-    private static final String MANUAL_ENTRY_TEMPLATE_NAME = "Jurnal Manual";
+    private static final String MANUAL_ENTRY_TEMPLATE_NAME = RequiredTemplates.MANUAL_ENTRY;
 
     private final JournalEntryRepository journalEntryRepository;
     private final ChartOfAccountRepository chartOfAccountRepository;

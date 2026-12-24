@@ -148,7 +148,7 @@ Transitions from `CALCULATED` to `APPROVED`. Returns `400` if not in `CALCULATED
 POST /api/payroll/{id}/post
 ```
 
-Creates a journal entry using the payroll template (configured via `app.payroll.template-id`). Template lines with zero amounts are skipped (e.g., PPh 21 = 0 for low-salary employees). Transitions to `POSTED`.
+Creates a journal entry using the journal template named `Post Gaji Bulanan`. Template lines with zero amounts are skipped (e.g., PPh 21 = 0 for low-salary employees). Transitions to `POSTED`.
 
 When POSTED journals outside payroll already debit salary accounts in the period (`ledgerOutsideRun > 0` in the [reconciliation](#reconciliation)), the call returns `409` and lists them: posting would expense salary twice. Repeat with `?confirmSalaryBookedOutside=true` to post anyway, then [reclassify](#reclassify-salary-booked-outside-payroll) those journals.
 

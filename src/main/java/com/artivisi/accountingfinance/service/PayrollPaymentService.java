@@ -47,7 +47,7 @@ import java.util.regex.Pattern;
 @Transactional
 public class PayrollPaymentService {
 
-    static final String MANUAL_ENTRY_TEMPLATE_NAME = "Jurnal Manual";
+    static final String MANUAL_ENTRY_TEMPLATE_NAME = RequiredTemplates.MANUAL_ENTRY;
     public static final String SOURCE_DOCUMENT_TYPE = "PAYROLL_PAYMENT";
 
     private final PayrollRunRepository payrollRunRepository;

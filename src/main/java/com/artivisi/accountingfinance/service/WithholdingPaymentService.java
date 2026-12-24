@@ -44,7 +44,7 @@ import java.util.UUID;
 @Transactional
 public class WithholdingPaymentService {
 
-    public static final String PAYMENT_TEMPLATE = "Pembayaran dengan Pemotongan PPh";
+    public static final String PAYMENT_TEMPLATE = RequiredTemplates.WITHHOLDING_PAYMENT;
     public static final String SOURCE_DOCUMENT_TYPE = "WITHHOLDING_PAYMENT";
     private static final String VAR_SETTLED = "settledAmount";
     private static final String VAR_NET = "netAmount";

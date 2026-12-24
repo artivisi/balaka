@@ -69,6 +69,9 @@ class InvoiceControllerFunctionalTest extends PlaywrightTestBase {
     private InvoiceRepository invoiceRepository;
 
     @Autowired
+    private com.artivisi.accountingfinance.repository.JournalTemplateRepository journalTemplateRepository;
+
+    @Autowired
     private InvoiceService invoiceService;
 
     @Autowired
@@ -325,6 +328,22 @@ class InvoiceControllerFunctionalTest extends PlaywrightTestBase {
             assertThat(page.locator("[data-testid='flash-error']"))
                     .hasText("Hanya invoice terkirim, jatuh tempo, atau sebagian yang dapat dibayar");
         }
+    }
+
+    @Test
+    @DisplayName("Pay form of a sent invoice opens the transaction form on the receipt template")
+    void shouldOpenReceiptTemplateForSentInvoice() {
+        Invoice sent = createInvoice(LocalDate.now(), null);
+        invoiceService.send(sent.getId());
+        java.util.UUID receiptTemplateId = journalTemplateRepository
+                .findByTemplateNameAndIsCurrentVersionTrue("Terima Pelunasan Piutang").orElseThrow().getId();
+
+        navigateTo("/invoices/" + sent.getInvoiceNumber() + "/pay");
+        waitForPageLoad();
+
+        assertThat(page).hasURL(baseUrl() + "/transactions/new?invoiceId=" + sent.getId()
+                + "&templateId=" + receiptTemplateId);
+        assertThat(page.locator("body")).containsText("Terima Pelunasan Piutang");
     }
 
     @Test

@@ -57,9 +57,6 @@ public class FixedAssetService {
 
     private static final Logger log = LoggerFactory.getLogger(FixedAssetService.class);
 
-    // Template IDs from V004 seed data
-    private static final UUID DEPRECIATION_TEMPLATE_ID = UUID.fromString("e0000000-0000-0000-0000-000000000016");
-
     private static final String HINT_ASET_TETAP = "ASET_TETAP";
     private static final String ERR_DEPRECIATION_RATE_REQUIRED = "Tarif penyusutan wajib diisi untuk metode saldo menurun";
     private static final String ERR_DISPOSAL_DRAFT = "Aset masih punya draf pelepasan. Posting atau batalkan draf tersebut.";
@@ -580,16 +577,12 @@ public class FixedAssetService {
             throw new IllegalStateException(ERR_DISPOSAL_DRAFT);
         }
 
-        // Get depreciation template with lines loaded, fall back to name lookup
-        JournalTemplate template = journalTemplateRepository.findById(DEPRECIATION_TEMPLATE_ID)
-                .map(t -> journalTemplateService.findByIdWithLines(t.getId()))
-                .orElseGet(() -> journalTemplateRepository.findByTemplateNameAndIsCurrentVersionTrue("Penyusutan Aset")
-                        .map(t -> journalTemplateService.findByIdWithLines(t.getId()))
-                        .orElseThrow(() -> new MissingConfigurationException(
-                                "Template jurnal penyusutan tidak ditemukan (id " + DEPRECIATION_TEMPLATE_ID
-                                        + " atau template current-version bernama 'Penyusutan Aset'). "
-                                        + "Buat template sistem penyusutan dengan baris DEBIT hint BEBAN_PENYUSUTAN "
-                                        + "dan CREDIT hint AKUM_PENYUSUTAN.")));
+        JournalTemplate template = journalTemplateRepository
+                .findByTemplateNameWithLines(RequiredTemplates.DEPRECIATION)
+                .orElseThrow(() -> new MissingConfigurationException(
+                        "Template jurnal penyusutan tidak ditemukan: \"" + RequiredTemplates.DEPRECIATION
+                                + "\". Buat template dengan nama itu, baris DEBIT hint BEBAN_PENYUSUTAN "
+                                + "dan CREDIT hint AKUM_PENYUSUTAN."));
 
         // Create FormulaContext with depreciation variables
         FormulaContext context = FormulaContext.of(

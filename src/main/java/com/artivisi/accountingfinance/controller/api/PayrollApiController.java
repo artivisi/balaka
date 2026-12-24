@@ -194,8 +194,8 @@ public class PayrollApiController {
     @PostMapping("/{id}/post")
     @PreAuthorize("hasAuthority('SCOPE_payroll:write') and hasAuthority('PAYROLL_POST')")
     @Operation(summary = "Post payroll to accounting (create journal entry)",
-            description = "Requires APPROVED status. Creates a journal entry using the payroll template "
-                    + "(configured via app.payroll.template-id). "
+            description = "Requires APPROVED status. Creates a journal entry using the journal template "
+                    + "named 'Post Gaji Bulanan'. "
                     + "Template lines with zero amounts are skipped (e.g., PPh 21 = 0 for low-salary UMKM employees). "
                     + "Transitions to POSTED. Only POSTED payroll appears in summary and 1721-A1 endpoints. "
                     + "To verify journal entries after posting, use GET /api/analysis/transactions/{transactionId}.")
@@ -204,7 +204,7 @@ public class PayrollApiController {
     @ApiResponse(responseCode = "400", description = "Payroll not in APPROVED status")
     @ApiResponse(responseCode = "409", description = "Salary of the period already booked by POSTED journals outside "
             + "payroll; the message lists them. Repeat with confirmSalaryBookedOutside=true to post anyway")
-    @ApiResponse(responseCode = "500", description = "Payroll template not found — configure app.payroll.template-id")
+    @ApiResponse(responseCode = "500", description = "Journal template 'Post Gaji Bulanan' not found")
     public ResponseEntity<PayrollRunResponse> post(
             @PathVariable UUID id,
             @RequestParam(required = false) Boolean confirmSalaryBookedOutside) {

@@ -238,6 +238,54 @@ class JournalTemplateServiceTest {
     }
 
     @Nested
+    @DisplayName("Templates the application posts through")
+    class RequiredTemplateTests {
+
+        private static final String RECEIPT = "Terima Pelunasan Piutang";
+
+        @Test
+        @DisplayName("Rename, deactivate and delete are refused; other edits are kept")
+        void shouldRefuseRenameDeactivateDelete() {
+            JournalTemplate receipt = journalTemplateService.requireByName(RECEIPT);
+            assertThat(receipt.getIsSystem()).isFalse();
+            UUID id = receipt.getId();
+
+            JournalTemplate renamed = buildTestTemplate();
+            renamed.setTemplateName("Pelunasan Piutang Baru");
+            addTemplateLines(renamed);
+            assertThatThrownBy(() -> journalTemplateService.update(id, renamed))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessage("Template \"Terima Pelunasan Piutang\" tidak dapat diganti namanya: "
+                            + "aplikasi mencarinya dengan nama ini saat membuat jurnal.");
+            assertThatThrownBy(() -> journalTemplateService.deactivate(id))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("tidak dapat dinonaktifkan");
+            assertThatThrownBy(() -> journalTemplateService.delete(id))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("tidak dapat dihapus");
+
+            JournalTemplate sameName = buildTestTemplate();
+            sameName.setTemplateName(RECEIPT);
+            sameName.setDescription("Keterangan baru");
+            addTemplateLines(sameName);
+            journalTemplateService.update(id, sameName);
+
+            JournalTemplate current = journalTemplateService.requireByName(RECEIPT);
+            assertThat(current.getDescription()).isEqualTo("Keterangan baru");
+            assertThat(current.getActive()).isTrue();
+        }
+
+        @Test
+        @DisplayName("A missing template is a configuration error that names it")
+        void shouldNameMissingTemplate() {
+            assertThatThrownBy(() -> journalTemplateService.requireByName("Template Tidak Ada"))
+                    .isInstanceOf(com.artivisi.accountingfinance.exception.MissingConfigurationException.class)
+                    .hasMessage("Template jurnal \"Template Tidak Ada\" tidak ditemukan. "
+                            + "Buat template dengan nama itu di Master Data > Template Jurnal.");
+        }
+    }
+
+    @Nested
     @DisplayName("Usage Recording")
     class UsageRecordingTests {
 
