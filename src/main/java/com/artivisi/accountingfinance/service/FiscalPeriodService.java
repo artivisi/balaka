@@ -161,6 +161,20 @@ public class FiscalPeriodService {
         }
     }
 
+    /**
+     * A void removes the transaction from every report of its period, so it is refused once
+     * that period is closed or filed. The correction is a new journal in an open period.
+     */
+    public void validatePeriodOpenForVoid(LocalDate date) {
+        Optional<FiscalPeriod> period = findByDate(date);
+        if (period.isPresent() && !period.get().canPostJournalEntry()) {
+            throw new IllegalStateException("Transaksi tidak dapat dibatalkan: periode "
+                    + period.get().getPeriodDisplayName() + " berstatus "
+                    + period.get().getStatus().getIndonesianName()
+                    + ". Catat jurnal koreksi di periode yang masih terbuka.");
+        }
+    }
+
     public long countByStatus(FiscalPeriodStatus status) {
         return fiscalPeriodRepository.countByStatus(status);
     }

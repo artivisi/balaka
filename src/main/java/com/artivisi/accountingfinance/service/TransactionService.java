@@ -408,6 +408,7 @@ public class TransactionService {
         if (!transaction.isPosted()) {
             throw new IllegalStateException("Only posted transactions can be voided");
         }
+        fiscalPeriodService.validatePeriodOpenForVoid(transaction.getTransactionDate());
         if (benefitInKindRepository.existsByTransactionIdAndPayrollDetailIsNotNull(id)) {
             throw new IllegalStateException("Transaksi memuat natura yang sudah masuk payroll. "
                     + "Hitung ulang atau batalkan payroll tersebut sebelum membatalkan transaksi.");

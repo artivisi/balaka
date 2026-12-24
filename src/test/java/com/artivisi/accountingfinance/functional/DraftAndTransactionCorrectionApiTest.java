@@ -1,8 +1,10 @@
 package com.artivisi.accountingfinance.functional;
 
+import com.artivisi.accountingfinance.entity.FiscalPeriod;
 import com.artivisi.accountingfinance.functional.service.ServiceTestDataInitializer;
 import com.artivisi.accountingfinance.repository.ChartOfAccountRepository;
 import com.artivisi.accountingfinance.repository.JournalTemplateRepository;
+import com.artivisi.accountingfinance.service.FiscalPeriodService;
 import com.artivisi.accountingfinance.ui.PlaywrightTestBase;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -18,6 +20,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.math.BigDecimal;
 import java.time.Duration;
@@ -39,6 +43,7 @@ import static org.awaitility.Awaitility.await;
  * GET /api/transactions/{id}/journal-preview, GET /api/templates.
  *
  * Every test creates its own drafts and transactions dated in 2007 (reserved for this class;
+ * 2007-11 is closed by the void-in-closed-period test, so nothing else posts into it;
  * the API rejects future dates) with seeded it-service templates resolved by name and accounts
  * by code. Persisted state is read back with SQL.
  */
@@ -55,6 +60,7 @@ class DraftAndTransactionCorrectionApiTest extends PlaywrightTestBase {
     @Autowired private JournalTemplateRepository templateRepository;
     @Autowired private ChartOfAccountRepository accountRepository;
     @Autowired private JdbcTemplate jdbc;
+    @Autowired private FiscalPeriodService fiscalPeriodService;
 
     private APIRequestContext apiContext;
     private ObjectMapper objectMapper;
@@ -493,6 +499,33 @@ class DraftAndTransactionCorrectionApiTest extends PlaywrightTestBase {
             assertThat(transactionColumn(transactionId, "status")).isEqualTo("DRAFT");
             assertThat(transactionColumn(transactionId, "void_reason")).isNull();
         }
+
+        @Test
+        @DisplayName("Should reject void when the fiscal period is closed and leave the ledger unchanged")
+        void shouldRejectVoidInClosedPeriod() throws Exception {
+            Map<String, Object> request = directRequest(ELECTRICITY, 125000, "Void in closed period");
+            request.put("transactionDate", "2007-11-10");
+            request.put("accountSlots", Map.of("BANK", accountId("1.1.02")));
+            APIResponse created = apiContext.post("/api/transactions", jsonBody(request));
+            assertThat(created.status()).as(created.text()).isEqualTo(201);
+            String transactionId = json(created).get("transactionId").asText();
+            assertThat(transactionColumn(transactionId, "status")).isEqualTo("POSTED");
+
+            FiscalPeriod closed = closeMonth(2007, 11);
+
+            APIResponse response = apiContext.post("/api/transactions/" + transactionId + "/void",
+                    jsonBody(Map.of("reason", "INPUT_ERROR", "notes", "Late correction")));
+
+            assertApiError(response, 409, "CONFLICT",
+                    "Transaksi tidak dapat dibatalkan: periode November 2007 berstatus "
+                            + closed.getStatus().getIndonesianName()
+                            + ". Catat jurnal koreksi di periode yang masih terbuka.");
+            assertThat(transactionColumn(transactionId, "status")).isEqualTo("POSTED");
+            assertThat(transactionColumn(transactionId, "void_reason")).isNull();
+            assertThat(jdbc.queryForObject(
+                    "SELECT COUNT(*) FROM journal_entries WHERE id_transaction = ?::uuid", Integer.class, transactionId))
+                    .as("no reversal lines added").isEqualTo(2);
+        }
     }
 
     @Nested
@@ -574,6 +607,17 @@ class DraftAndTransactionCorrectionApiTest extends PlaywrightTestBase {
     }
 
     // ========== Helpers ==========
+
+    private FiscalPeriod closeMonth(int year, int month) {
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken("admin", null, List.of()));
+        try {
+            FiscalPeriod period = fiscalPeriodService.getOrCreate(year, month);
+            return fiscalPeriodService.closeMonth(period.getId(), "Tutup untuk uji pembatalan transaksi");
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
+    }
 
     private RequestOptions auth() {
         return RequestOptions.create().setHeader("Authorization", "Bearer " + accessToken);
