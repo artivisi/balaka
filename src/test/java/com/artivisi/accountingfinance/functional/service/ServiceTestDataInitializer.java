@@ -1,5 +1,7 @@
 package com.artivisi.accountingfinance.functional.service;
 
+import com.artivisi.accountingfinance.functional.util.TestCompany;
+import com.artivisi.accountingfinance.repository.CompanyConfigRepository;
 import com.artivisi.accountingfinance.enums.Role;
 import com.artivisi.accountingfinance.entity.User;
 import com.artivisi.accountingfinance.repository.UserRepository;
@@ -31,6 +33,7 @@ import java.util.zip.ZipOutputStream;
 public class ServiceTestDataInitializer {
 
     private final DataImportService dataImportService;
+    private final CompanyConfigRepository companyConfigRepository;
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
 
@@ -40,6 +43,7 @@ public class ServiceTestDataInitializer {
             // Step 1: Import IT service industry seed pack (COA, Templates, Salary, Tax Deadlines, Asset Categories)
             log.info("Importing IT Service industry seed data...");
             byte[] seedZip = createZipFromDirectory("industry-seed/it-service/seed-data");
+            TestCompany.create(companyConfigRepository);
             DataImportService.ImportResult seedResult = dataImportService.importAllData(seedZip);
             log.info("IT Service seed imported: {} records in {}ms",
                 seedResult.totalRecords(), seedResult.durationMs());

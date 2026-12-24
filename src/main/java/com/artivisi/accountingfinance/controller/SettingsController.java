@@ -211,7 +211,8 @@ public class SettingsController {
 
     @GetMapping
     public String companySettings(Model model) {
-        CompanyConfig config = companyConfigService.getConfig();
+        // No company row yet: the form opens empty and the first save creates the row.
+        CompanyConfig config = companyConfigService.find().orElseGet(CompanyConfig::new);
         List<CompanyBankAccount> bankAccounts = bankAccountService.findAll();
 
         model.addAttribute("config", config);
@@ -233,7 +234,8 @@ public class SettingsController {
 
         if (bindingResult.hasErrors()) {
             List<CompanyBankAccount> bankAccounts = bankAccountService.findAll();
-            model.addAttribute(ATTR_COMPANY_LOGO_PATH, companyConfigService.getConfig().getCompanyLogoPath());
+            model.addAttribute(ATTR_COMPANY_LOGO_PATH,
+                    companyConfigService.find().map(CompanyConfig::getCompanyLogoPath).orElse(null));
             model.addAttribute(ATTR_BANK_ACCOUNTS, bankAccounts);
             // Posting account pickers fetch via GET /accounts/search (combobox; ≤10 results).
             model.addAttribute(ATTR_CURRENT_PAGE, PAGE_SETTINGS);
@@ -241,7 +243,12 @@ public class SettingsController {
         }
 
         CompanyConfig config = toEntity(form);
-        companyConfigService.update(config.getId(), config);
+        if (companyConfigService.find().isPresent()) {
+            companyConfigService.update(config);
+        } else {
+            config.setId(null);
+            companyConfigService.create(config);
+        }
         securityAuditService.log(AuditEventType.SETTINGS_CHANGE,
                 "Company settings updated: " + config.getCompanyName());
         redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Pengaturan perusahaan berhasil disimpan");

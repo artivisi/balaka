@@ -1,5 +1,7 @@
 package com.artivisi.accountingfinance.functional.seller;
 
+import com.artivisi.accountingfinance.functional.util.TestCompany;
+import com.artivisi.accountingfinance.repository.CompanyConfigRepository;
 import com.artivisi.accountingfinance.service.DataImportService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -26,6 +28,7 @@ import java.util.zip.ZipOutputStream;
 public class SellerTestDataInitializer {
 
     private final DataImportService dataImportService;
+    private final CompanyConfigRepository companyConfigRepository;
 
     @PostConstruct
     public void importSellerTestData() {
@@ -33,6 +36,7 @@ public class SellerTestDataInitializer {
             // Step 1: Import online seller industry seed pack (COA, Templates, etc.)
             log.info("Importing Online Seller industry seed data...");
             byte[] seedZip = createZipFromDirectory("industry-seed/online-seller/seed-data");
+            TestCompany.create(companyConfigRepository);
             DataImportService.ImportResult seedResult = dataImportService.importAllData(seedZip);
             log.info("Online Seller seed imported: {} records in {}ms", 
                 seedResult.totalRecords(), seedResult.durationMs());

@@ -320,6 +320,18 @@ public class DataImportService {
 
         log.info("Truncating tables: {}", tablesToTruncate);
 
+        // company_config references chart_of_accounts, so TRUNCATE chart_of_accounts CASCADE empties it
+        // as well. When the import does not replace the company row, the row is set aside and put back
+        // with its posting accounts cleared (the accounts they pointed to are gone).
+        boolean keepCompanyRow = !tablesToTruncate.contains("company_config");
+        // Pending changes are written before the tables are emptied.
+        entityManager.flush();
+        if (keepCompanyRow) {
+            entityManager.createNativeQuery(
+                    "CREATE TEMP TABLE company_config_keep ON COMMIT DROP AS SELECT * FROM company_config"
+            ).executeUpdate();
+        }
+
         for (String table : tablesToTruncate) {
             // Security: Validate table name against whitelist to prevent SQL injection
             if (!ALLOWED_TABLES.contains(table)) {
@@ -354,7 +366,23 @@ public class DataImportService {
             }
         }
 
+        if (keepCompanyRow) {
+            entityManager.createNativeQuery("""
+                    UPDATE company_config_keep SET id_receivable_account = NULL, id_payable_account = NULL,
+                        id_output_tax_account = NULL, id_input_tax_account = NULL
+                    WHERE NOT EXISTS (SELECT 1 FROM company_config)"""
+            ).executeUpdate();
+            entityManager.createNativeQuery("""
+                    INSERT INTO company_config SELECT * FROM company_config_keep
+                    WHERE NOT EXISTS (SELECT 1 FROM company_config)"""
+            ).executeUpdate();
+            entityManager.createNativeQuery("DROP TABLE company_config_keep").executeUpdate();
+        }
+
+        // Entities loaded before this point describe rows that no longer exist (a company row would
+        // still carry its deleted posting accounts and write them back on the next flush).
         entityManager.flush();
+        entityManager.clear();
     }
 
     // Static map of table name to TRUNCATE SQL - avoids switch with too many cases
@@ -774,7 +802,9 @@ public class DataImportService {
                         "company_name is required when company identity columns are set");
             }
         }
-        CompanyConfig config = companyConfigService.getConfig();
+        CompanyConfig config = companyConfigService.find().orElseThrow(() -> new IllegalStateException(
+                COMPANY_CONFIG_FILE + " tidak memuat company_name dan data perusahaan belum ada. "
+                        + "Isi data perusahaan sebelum impor, atau isi kolom company_name."));
         String industry = getField(row, COMPANY_CONFIG_INDUSTRY_COLUMN);
         if (!industry.isEmpty()) {
             config.setIndustry(industry);

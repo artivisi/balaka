@@ -78,6 +78,7 @@ class SetupWizardTest extends PlaywrightTestBase {
         page.navigate(baseUrl() + "/setup");
         page.waitForSelector("form");
 
+        page.fill("input[name='companyName']", "PT Wizard wizardadmin");
         page.fill("input[name='username']", "wizardadmin");
         page.fill("input[name='fullName']", "Wizard Admin");
         page.fill("input[name='email']", "wizard@example.test");
@@ -105,6 +106,12 @@ class SetupWizardTest extends PlaywrightTestBase {
         assertThat(journalTemplateRepository.findByTemplateNameAndIsCurrentVersionTrue("Pendapatan Jasa Konsultasi"))
                 .as("it-service template must be loaded").isPresent();
 
+        // The company row carries the name entered in the wizard and the pack's industry
+        assertThat(jdbcTemplate.queryForList("SELECT company_name FROM company_config", String.class))
+                .containsExactly("PT Wizard wizardadmin");
+        assertThat(jdbcTemplate.queryForObject("SELECT industry FROM company_config", String.class))
+                .isEqualTo("it-service");
+
         // Total users should be exactly one — the wizard admin.
         assertThat(userRepository.count()).isEqualTo(1);
     }
@@ -113,6 +120,7 @@ class SetupWizardTest extends PlaywrightTestBase {
     @DisplayName("Newly-created admin can log in")
     void newAdminCanLogIn() {
         page.navigate(baseUrl() + "/setup");
+        page.fill("input[name='companyName']", "PT Wizard loginadmin");
         page.fill("input[name='username']", "loginadmin");
         page.fill("input[name='fullName']", "Login Admin");
         page.fill("input[name='password']", "loginpass123");
@@ -132,6 +140,7 @@ class SetupWizardTest extends PlaywrightTestBase {
     void setupRedirectsAfterCompletion() {
         // Run the wizard once.
         page.navigate(baseUrl() + "/setup");
+        page.fill("input[name='companyName']", "PT Wizard firstadmin");
         page.fill("input[name='username']", "firstadmin");
         page.fill("input[name='fullName']", "First Admin");
         page.fill("input[name='password']", "firstpass123");
@@ -215,6 +224,7 @@ class SetupWizardTest extends PlaywrightTestBase {
 
     private void runWizard(String username, String pack) {
         page.navigate(baseUrl() + "/setup");
+        page.fill("input[name='companyName']", "PT Wizard " + pack);
         page.fill("input[name='username']", username);
         page.fill("input[name='fullName']", "Admin " + pack);
         page.fill("input[name='password']", "wizardpass123");

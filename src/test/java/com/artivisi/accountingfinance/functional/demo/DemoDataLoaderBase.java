@@ -99,6 +99,9 @@ public abstract class DemoDataLoaderBase extends PlaywrightTestBase {
     protected DataImportService dataImportService;
 
     @Autowired
+    protected com.artivisi.accountingfinance.repository.CompanyConfigRepository companyConfigRepository;
+
+    @Autowired
     protected ReportService reportService;
 
     @Autowired
@@ -163,6 +166,7 @@ public abstract class DemoDataLoaderBase extends PlaywrightTestBase {
     protected DataImportService.ImportResult importSeedData() throws IOException {
         log.info("Importing {} industry seed data...", industryName());
         byte[] seedZip = createZipFromDirectory(seedDataPath());
+        com.artivisi.accountingfinance.functional.util.TestCompany.create(companyConfigRepository);
         DataImportService.ImportResult result = dataImportService.importAllData(seedZip);
         log.info("{} seed imported: {} records in {}ms",
                 industryName(), result.totalRecords(), result.durationMs());

@@ -19,14 +19,33 @@ public class CompanyConfigService {
 
     private final CompanyConfigRepository companyConfigRepository;
 
-    @Transactional
+    public Optional<CompanyConfig> find() {
+        return companyConfigRepository.findFirst();
+    }
+
+    /**
+     * The company row. It is created by the setup wizard, by the company settings form, or by an
+     * import that carries company_name; nothing creates it implicitly.
+     */
     public CompanyConfig getConfig() {
         return loadConfig();
     }
 
     private CompanyConfig loadConfig() {
         return companyConfigRepository.findFirst()
-                .orElseGet(this::createDefaultConfig);
+                .orElseThrow(() -> new MissingConfigurationException(
+                        "Data perusahaan belum diisi. Isi di Pengaturan > Perusahaan."));
+    }
+
+    @Transactional
+    public CompanyConfig create(CompanyConfig config) {
+        if (companyConfigRepository.findFirst().isPresent()) {
+            throw new IllegalStateException("Data perusahaan sudah ada");
+        }
+        if (config.getCompanyName() == null || config.getCompanyName().isBlank()) {
+            throw new IllegalArgumentException("Nama perusahaan wajib diisi");
+        }
+        return companyConfigRepository.save(config);
     }
 
     public ChartOfAccount requireReceivableAccount() {
@@ -67,13 +86,8 @@ public class CompanyConfigService {
     }
 
     @Transactional
-    public CompanyConfig update(UUID id, CompanyConfig updatedConfig) {
-        // Always fetch the existing config from database to ensure we're updating the right one
-        CompanyConfig existing = companyConfigRepository.findById(id)
-                .orElseGet(() ->
-                    // If config with this ID doesn't exist, get or create the first one
-                    companyConfigRepository.findFirst().orElseGet(this::createDefaultConfig)
-                );
+    public CompanyConfig update(CompanyConfig updatedConfig) {
+        CompanyConfig existing = loadConfig();
 
         existing.setCompanyName(updatedConfig.getCompanyName());
         existing.setCompanyAddress(updatedConfig.getCompanyAddress());
@@ -93,20 +107,5 @@ public class CompanyConfigService {
         existing.setInputTaxAccount(updatedConfig.getInputTaxAccount());
 
         return companyConfigRepository.save(existing);
-    }
-
-    @Transactional
-    protected CompanyConfig createDefaultConfig() {
-        // Check again inside transaction to avoid race condition
-        Optional<CompanyConfig> existing = companyConfigRepository.findFirst();
-        if (existing.isPresent()) {
-            return existing.get();
-        }
-        
-        CompanyConfig config = new CompanyConfig();
-        config.setCompanyName("My Company");
-        config.setFiscalYearStartMonth(1);
-        config.setCurrencyCode("IDR");
-        return companyConfigRepository.save(config);
     }
 }

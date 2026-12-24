@@ -1,5 +1,7 @@
 package com.artivisi.accountingfinance.functional.bankrecon;
 
+import com.artivisi.accountingfinance.functional.util.TestCompany;
+import com.artivisi.accountingfinance.repository.CompanyConfigRepository;
 import com.artivisi.accountingfinance.entity.BankStatement;
 import com.artivisi.accountingfinance.entity.BankStatementParserConfig;
 import com.artivisi.accountingfinance.entity.ChartOfAccount;
@@ -37,6 +39,7 @@ import java.util.zip.ZipOutputStream;
 public class BankReconTestDataInitializer {
 
     private final DataImportService dataImportService;
+    private final CompanyConfigRepository companyConfigRepository;
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final ChartOfAccountRepository chartOfAccountRepository;
@@ -50,6 +53,7 @@ public class BankReconTestDataInitializer {
             // Step 1: Import IT service industry seed pack (COA, Templates, etc.)
             log.info("Importing IT Service industry seed data for bank reconciliation tests...");
             byte[] seedZip = createZipFromDirectory("industry-seed/it-service/seed-data");
+            TestCompany.create(companyConfigRepository);
             DataImportService.ImportResult seedResult = dataImportService.importAllData(seedZip);
             log.info("IT Service seed imported: {} records in {}ms",
                 seedResult.totalRecords(), seedResult.durationMs());

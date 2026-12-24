@@ -100,7 +100,7 @@ class SettingsPersistenceTest extends PlaywrightTestBase {
         withLogo.setCompanyLogoPath("logos/persisten-" + suffix + ".png");
         companyConfigRepository.save(withLogo);
 
-        companyConfigService.update(originalConfig.id(), changes);
+        companyConfigService.update(changes);
 
         CompanyConfig saved = companyConfigRepository.findById(originalConfig.id()).orElseThrow();
         assertThat(saved.getCompanyName()).isEqualTo("PT Persisten " + suffix);

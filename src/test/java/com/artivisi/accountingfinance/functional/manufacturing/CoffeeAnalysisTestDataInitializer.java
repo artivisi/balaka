@@ -1,5 +1,7 @@
 package com.artivisi.accountingfinance.functional.manufacturing;
 
+import com.artivisi.accountingfinance.functional.util.TestCompany;
+import com.artivisi.accountingfinance.repository.CompanyConfigRepository;
 import com.artivisi.accountingfinance.service.DataImportService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -28,12 +30,14 @@ import java.util.zip.ZipOutputStream;
 public class CoffeeAnalysisTestDataInitializer {
 
     private final DataImportService dataImportService;
+    private final CompanyConfigRepository companyConfigRepository;
 
     @PostConstruct
     public void importCoffeeAnalysisTestData() {
         try {
             log.info("Importing Coffee Shop industry seed data (analysis)...");
             byte[] seedZip = createZipFromDirectory("industry-seed/coffee-shop/seed-data");
+            TestCompany.create(companyConfigRepository);
             DataImportService.ImportResult seedResult = dataImportService.importAllData(seedZip);
             log.info("Coffee Shop seed imported: {} records in {}ms",
                 seedResult.totalRecords(), seedResult.durationMs());

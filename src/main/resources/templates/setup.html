@@ -21,6 +21,12 @@
                 <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
 
                 <div>
+                    <label for="companyName" class="block text-sm font-medium text-gray-700 mb-2">Nama Perusahaan</label>
+                    <input type="text" id="companyName" name="companyName" required maxlength="255"
+                           class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"/>
+                </div>
+
+                <div>
                     <label for="username" class="block text-sm font-medium text-gray-700 mb-2">Username</label>
                     <input type="text" id="username" name="username" required minlength="3" maxlength="100"
                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"/>

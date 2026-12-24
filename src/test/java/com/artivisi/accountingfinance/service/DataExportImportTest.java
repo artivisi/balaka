@@ -46,6 +46,9 @@ class DataExportImportTest {
     private DataImportService dataImportService;
 
     @Autowired
+    private jakarta.persistence.EntityManager entityManager;
+
+    @Autowired
     private CompanyConfigRepository companyConfigRepository;
 
     @Autowired
@@ -329,6 +332,53 @@ class DataExportImportTest {
             assertThat(config.getCompanyName()).isEqualTo("PT Minimal");
             assertThat(config.getEstablishedDate()).isNull();
             assertThat(config.getPkpSince()).isNull();
+        }
+
+        @Test
+        @DisplayName("Seed pack that replaces the chart of accounts keeps the company row")
+        @Transactional
+        void shouldKeepCompanyRowWhenPackReplacesChartOfAccounts() throws IOException {
+            CompanyConfig before = companyConfigRepository.findFirst().orElseThrow();
+            java.util.UUID id = before.getId();
+            String name = before.getCompanyName();
+            String npwp = before.getNpwp();
+            assertThat(name).isNotBlank();
+            assertThat(npwp).isNotBlank();
+            entityManager.clear();
+
+            // TRUNCATE chart_of_accounts CASCADE reaches company_config through its posting-account keys
+            dataImportService.importAllData(buildZipWithMultipleFiles(
+                    "01_company_config.csv", seedFile("01_company_config.csv"),
+                    "02_chart_of_accounts.csv", seedFile("02_chart_of_accounts.csv")));
+            entityManager.flush();
+            entityManager.clear();
+
+            CompanyConfig after = companyConfigRepository.findFirst().orElseThrow();
+            assertThat(after.getId()).isEqualTo(id);
+            assertThat(after.getCompanyName()).isEqualTo(name);
+            assertThat(after.getNpwp()).isEqualTo(npwp);
+            assertThat(after.getIndustry()).isEqualTo("it-service");
+            assertThat(after.getReceivableAccount().getAccountCode()).isEqualTo("1.1.10");
+            assertThat(after.getInputTaxAccount().getAccountCode()).isEqualTo("1.1.25");
+        }
+
+        @Test
+        @DisplayName("Seed pack settings are refused when no company row exists")
+        @Transactional
+        void shouldRefuseSettingsOnlyConfigWithoutCompanyRow() throws IOException {
+            companyConfigRepository.deleteAll();
+            entityManager.flush();
+            entityManager.clear();
+            byte[] zip = buildZipWithFiles("01_company_config.csv", seedFile("01_company_config.csv"));
+
+            assertThatThrownBy(() -> dataImportService.importAllData(zip))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("tidak memuat company_name dan data perusahaan belum ada");
+        }
+
+        private String seedFile(String name) throws IOException {
+            return java.nio.file.Files.readString(
+                    java.nio.file.Path.of("industry-seed/it-service/seed-data", name));
         }
     }
 

@@ -1,5 +1,7 @@
 package com.artivisi.accountingfinance.functional.taxdetail;
 
+import com.artivisi.accountingfinance.functional.util.TestCompany;
+import com.artivisi.accountingfinance.repository.CompanyConfigRepository;
 import com.artivisi.accountingfinance.enums.Role;
 import com.artivisi.accountingfinance.entity.User;
 import com.artivisi.accountingfinance.repository.UserRepository;
@@ -26,6 +28,7 @@ import java.util.zip.ZipOutputStream;
 public class TaxDetailTestDataInitializer {
 
     private final DataImportService dataImportService;
+    private final CompanyConfigRepository companyConfigRepository;
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
 
@@ -35,6 +38,7 @@ public class TaxDetailTestDataInitializer {
             // Step 1: Import IT service industry seed data
             log.info("Importing IT Service seed data for tax detail tests...");
             byte[] seedZip = createZipFromDirectory("industry-seed/it-service/seed-data");
+            TestCompany.create(companyConfigRepository);
             DataImportService.ImportResult seedResult = dataImportService.importAllData(seedZip);
             log.info("Seed data imported: {} records in {}ms", seedResult.totalRecords(), seedResult.durationMs());
 

@@ -1,9 +1,11 @@
 package com.artivisi.accountingfinance.controller;
 
+import com.artivisi.accountingfinance.entity.CompanyConfig;
 import com.artivisi.accountingfinance.entity.User;
 import com.artivisi.accountingfinance.enums.Role;
 import com.artivisi.accountingfinance.repository.UserRepository;
 import com.artivisi.accountingfinance.security.LogSanitizer;
+import com.artivisi.accountingfinance.service.CompanyConfigService;
 import com.artivisi.accountingfinance.service.DataImportService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -23,6 +25,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
@@ -47,6 +50,7 @@ public class SetupController {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final DataImportService dataImportService;
+    private final CompanyConfigService companyConfigService;
 
     private final PathMatchingResourcePatternResolver resourceResolver =
             new PathMatchingResourcePatternResolver();
@@ -66,6 +70,7 @@ public class SetupController {
                          @RequestParam String password,
                          @RequestParam String fullName,
                          @RequestParam(required = false) String email,
+                         @RequestParam String companyName,
                          @RequestParam String industryPack,
                          RedirectAttributes ra) throws IOException {
         if (userRepository.count() > 0) {
@@ -73,6 +78,22 @@ public class SetupController {
         }
         if (!AVAILABLE_PACKS.contains(industryPack)) {
             throw new IllegalArgumentException("Unknown industry pack: " + industryPack);
+        }
+
+        if (companyName.isBlank()) {
+            throw new IllegalArgumentException("Nama perusahaan wajib diisi");
+        }
+
+        // The packs carry industry and posting accounts only; the company row they update is written here.
+        // A database with no users can still hold a company row (users removed by hand): it takes the new name.
+        Optional<CompanyConfig> existing = companyConfigService.find();
+        if (existing.isPresent()) {
+            existing.get().setCompanyName(companyName.trim());
+            companyConfigService.save(existing.get());
+        } else {
+            CompanyConfig company = new CompanyConfig();
+            company.setCompanyName(companyName.trim());
+            companyConfigService.create(company);
         }
 
         // Load seed pack first — if classpath resources are missing, fail before

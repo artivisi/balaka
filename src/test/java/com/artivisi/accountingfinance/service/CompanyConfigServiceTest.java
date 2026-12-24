@@ -36,8 +36,8 @@ class CompanyConfigServiceTest {
     class GetConfigTests {
 
         @Test
-        @DisplayName("Should get or create config")
-        void shouldGetOrCreateConfig() {
+        @DisplayName("Should return the company row")
+        void shouldReturnCompanyRow() {
             CompanyConfig config = companyConfigService.getConfig();
 
             assertThat(config).isNotNull();
@@ -85,7 +85,7 @@ class CompanyConfigServiceTest {
             updated.setSigningOfficerName("John Doe");
             updated.setSigningOfficerTitle("CEO");
 
-            CompanyConfig result = companyConfigService.update(existing.getId(), updated);
+            CompanyConfig result = companyConfigService.update(updated);
 
             assertThat(result).isNotNull();
             assertThat(result.getCompanyName()).isEqualTo("Updated Company Name");
@@ -95,19 +95,16 @@ class CompanyConfigServiceTest {
 
         @Test
         @WithMockUser(username = "admin")
-        @DisplayName("Should update with non-existent ID but get/create config")
-        void shouldUpdateWithNonExistentIdButGetOrCreateConfig() {
-            UUID randomId = UUID.randomUUID();
+        @DisplayName("Should refuse to create a second company row")
+        void shouldRefuseSecondCompanyRow() {
+            CompanyConfig existing = companyConfigService.getConfig();
+            CompanyConfig second = new CompanyConfig();
+            second.setCompanyName("PT Kedua");
 
-            CompanyConfig updated = new CompanyConfig();
-            updated.setCompanyName("New Company");
-            updated.setFiscalYearStartMonth(1);
-            updated.setCurrencyCode("IDR");
-
-            CompanyConfig result = companyConfigService.update(randomId, updated);
-
-            assertThat(result).isNotNull();
-            assertThat(result.getCompanyName()).isEqualTo("New Company");
+            assertThatThrownBy(() -> companyConfigService.create(second))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessage("Data perusahaan sudah ada");
+            assertThat(companyConfigService.find().orElseThrow().getId()).isEqualTo(existing.getId());
         }
     }
 
