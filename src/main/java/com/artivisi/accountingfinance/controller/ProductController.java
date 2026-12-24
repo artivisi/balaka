@@ -272,8 +272,8 @@ public class ProductController {
             productService.update(id, product);
             redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Produk berhasil diubah");
             return REDIRECT_PRODUCTS;
-        } catch (IllegalArgumentException e) {
-            if (e.getMessage().contains("Kode")) {
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            if (e instanceof IllegalArgumentException && e.getMessage().contains("Kode")) {
                 bindingResult.rejectValue("code", "duplicate", e.getMessage());
             } else {
                 bindingResult.reject("error", e.getMessage());
@@ -295,8 +295,12 @@ public class ProductController {
     @PostMapping("/{id}/deactivate")
     @PreAuthorize("hasAuthority('" + Permission.PRODUCT_EDIT + "')")
     public String deactivate(@PathVariable UUID id, RedirectAttributes redirectAttributes) {
-        productService.deactivate(id);
-        redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Produk berhasil dinonaktifkan");
+        try {
+            productService.deactivate(id);
+            redirectAttributes.addFlashAttribute(ATTR_SUCCESS_MESSAGE, "Produk berhasil dinonaktifkan");
+        } catch (IllegalStateException e) {
+            redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
+        }
         return REDIRECT_PRODUCTS;
     }
 

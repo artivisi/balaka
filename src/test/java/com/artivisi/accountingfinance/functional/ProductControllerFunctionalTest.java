@@ -462,6 +462,34 @@ class ProductControllerFunctionalTest extends PlaywrightTestBase {
         assertTrue(productRepository.findById(product.getId()).orElseThrow().isActive());
     }
 
+    @Test
+    @DisplayName("Should refuse to deactivate a product with stock on hand or listed in an active BOM")
+    void shouldRefuseToDeactivateProductInUse() {
+        Product stocked = createProduct("PRD-DST-" + uid(), "Produk Berstok", null, "kg", null, true);
+        inventoryService.recordPurchase(stocked.getId(), LocalDate.of(2030, 6, 16), new BigDecimal("2"),
+                new BigDecimal("10000"), "REF-" + stocked.getCode(), "Pembelian uji");
+        Product finished = createProduct("PRD-DFN-" + uid(), "Produk Jadi", null, "pcs", null, true);
+        Product component = createProduct("PRD-DCM-" + uid(), "Komponen", null, "kg", null, true);
+        createBom(finished, component);
+        loginAsAdmin();
+
+        for (Product product : List.of(stocked, finished, component)) {
+            navigateTo("/products/" + product.getId());
+            waitForPageLoad();
+            page.onceDialog(dialog -> dialog.accept());
+            page.locator("#form-deactivate button").click();
+            waitForPageLoad();
+            assertThat(page).hasURL(baseUrl() + "/products");
+            assertThat(page.getByTestId("flash-success")).hasCount(0);
+            assertThat(page.getByTestId("flash-error")).hasText(product == stocked
+                    ? "Produk " + product.getCode() + " masih memiliki stok 2 kg."
+                            + " Keluarkan atau sesuaikan stok sampai nol sebelum menonaktifkan."
+                    : "Produk " + product.getCode()
+                            + " tercantum di Bill of Materials yang aktif. Nonaktifkan BOM tersebut lebih dulu.");
+            assertTrue(productRepository.findById(product.getId()).orElseThrow().isActive());
+        }
+    }
+
     // ==================== DELETE ====================
 
     @Test

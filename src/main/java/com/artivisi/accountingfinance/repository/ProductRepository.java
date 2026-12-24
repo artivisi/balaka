@@ -48,6 +48,11 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
     @Query("SELECT COUNT(l) FROM BillOfMaterialLine l WHERE l.component.id = :productId")
     long countBillOfMaterialLinesByComponentId(@Param("productId") UUID productId);
 
+    @Query("SELECT COUNT(b) FROM BillOfMaterial b WHERE b.active = true "
+            + "AND (b.product.id = :productId OR EXISTS (SELECT l FROM BillOfMaterialLine l "
+            + "WHERE l.billOfMaterial = b AND l.component.id = :productId))")
+    long countActiveBillOfMaterialsUsing(@Param("productId") UUID productId);
+
     @Query("SELECT COUNT(l) FROM InvoiceLine l WHERE l.product.id = :productId")
     long countInvoiceLinesByProductId(@Param("productId") UUID productId);
 

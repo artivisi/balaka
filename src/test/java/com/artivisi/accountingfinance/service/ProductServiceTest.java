@@ -151,23 +151,40 @@ class ProductServiceTest {
         @WithMockUser(username = "admin")
         @DisplayName("Should deactivate product")
         void shouldDeactivateProduct() {
-            if (testProduct == null) return;
-            productService.deactivate(testProduct.getId());
-            Product found = productRepository.findById(testProduct.getId()).orElse(null);
-            assertThat(found).isNotNull();
-            assertThat(found.isActive()).isFalse();
+            Product product = productWithoutStock();
+            productService.deactivate(product.getId());
+            assertThat(productRepository.findById(product.getId()).orElseThrow().isActive()).isFalse();
+        }
+
+        @Test
+        @WithMockUser(username = "admin")
+        @DisplayName("Should refuse to deactivate a product with stock on hand")
+        void shouldRefuseToDeactivateProductWithStock() {
+            UUID stockedId = productRepository.findByCode("PRD-TEST-001").orElseThrow().getId();
+            assertThatThrownBy(() -> productService.deactivate(stockedId))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("PRD-TEST-001 masih memiliki stok 50 kg");
+            assertThat(productRepository.findById(stockedId).orElseThrow().isActive()).isTrue();
+        }
+
+        private Product productWithoutStock() {
+            Product product = new Product();
+            product.setCode("TST-NS-" + System.nanoTime());
+            product.setName("Produk Tanpa Stok");
+            product.setUnit("pcs");
+            product.setActive(true);
+            product.setCostingMethod(CostingMethod.WEIGHTED_AVERAGE);
+            return productService.create(product);
         }
 
         @Test
         @WithMockUser(username = "admin")
         @DisplayName("Should activate product")
         void shouldActivateProduct() {
-            if (testProduct == null) return;
-            productService.deactivate(testProduct.getId());
-            productService.activate(testProduct.getId());
-            Product found = productRepository.findById(testProduct.getId()).orElse(null);
-            assertThat(found).isNotNull();
-            assertThat(found.isActive()).isTrue();
+            Product product = productWithoutStock();
+            productService.deactivate(product.getId());
+            productService.activate(product.getId());
+            assertThat(productRepository.findById(product.getId()).orElseThrow().isActive()).isTrue();
         }
 
         @Test

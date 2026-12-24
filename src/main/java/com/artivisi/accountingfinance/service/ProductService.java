@@ -1,6 +1,8 @@
 package com.artivisi.accountingfinance.service;
 
+import com.artivisi.accountingfinance.entity.InventoryBalance;
 import com.artivisi.accountingfinance.entity.Product;
+import com.artivisi.accountingfinance.repository.InventoryBalanceRepository;
 import com.artivisi.accountingfinance.repository.InventoryTransactionRepository;
 import com.artivisi.accountingfinance.repository.ProductRepository;
 import lombok.RequiredArgsConstructor;
@@ -10,6 +12,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -27,6 +30,7 @@ public class ProductService {
 
     private final ProductRepository productRepository;
     private final InventoryTransactionRepository inventoryTransactionRepository;
+    private final InventoryBalanceRepository inventoryBalanceRepository;
 
     public Product create(Product product) {
         validateUniqueCode(product.getCode(), null);
@@ -51,6 +55,9 @@ public class ProductService {
         existing.setInventoryAccount(updated.getInventoryAccount());
         existing.setCogsAccount(updated.getCogsAccount());
         existing.setSalesAccount(updated.getSalesAccount());
+        if (existing.isActive() && !updated.isActive()) {
+            refuseDeactivationWhileInUse(existing);
+        }
         existing.setActive(updated.isActive());
 
         return productRepository.save(existing);
@@ -88,9 +95,26 @@ public class ProductService {
     public void deactivate(UUID id) {
         Product product = productRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException(ERR_PRODUCT_NOT_FOUND + id));
+        refuseDeactivationWhileInUse(product);
         product.setActive(false);
         productRepository.save(product);
         log.info("Deactivated product: {}", product.getCode());
+    }
+
+    /** An inactive product cannot be sold, issued or produced, so stock on hand and active BOMs go first. */
+    private void refuseDeactivationWhileInUse(Product product) {
+        BigDecimal onHand = inventoryBalanceRepository.findByProductId(product.getId())
+                .map(InventoryBalance::getQuantity)
+                .orElse(BigDecimal.ZERO);
+        if (onHand.signum() != 0) {
+            throw new IllegalStateException("Produk " + product.getCode() + " masih memiliki stok "
+                    + onHand.stripTrailingZeros().toPlainString() + " " + product.getUnit()
+                    + ". Keluarkan atau sesuaikan stok sampai nol sebelum menonaktifkan.");
+        }
+        if (productRepository.countActiveBillOfMaterialsUsing(product.getId()) > 0) {
+            throw new IllegalStateException("Produk " + product.getCode()
+                    + " tercantum di Bill of Materials yang aktif. Nonaktifkan BOM tersebut lebih dulu.");
+        }
     }
 
     @Transactional(readOnly = true)
