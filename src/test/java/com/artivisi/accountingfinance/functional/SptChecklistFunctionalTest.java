@@ -99,7 +99,9 @@ class SptChecklistFunctionalTest extends PlaywrightTestBase {
             assertThat(fiscalAdjustmentRepository.findByYearOrderByAdjustmentCategoryAscDescriptionAsc(year))
                     .as("Another test added fiscal adjustments to reserved SPT year " + year).isEmpty();
             assertThat(fiscalPeriodRepository.findByYear(year))
-                    .as("Another test created fiscal periods in reserved SPT year " + year).isEmpty();
+                    .as("Another test closed fiscal periods in reserved SPT year " + year)
+                    .hasSize(12)
+                    .allMatch(p -> p.getStatus() == FiscalPeriodStatus.OPEN);
         }
         assertThat(lossRepository.findAllByOrderByOriginYearDesc())
                 .as("Another test left a fiscal loss that is compensable in " + YEAR)
@@ -114,9 +116,7 @@ class SptChecklistFunctionalTest extends PlaywrightTestBase {
         adjustment("Selisih penyusutan", FiscalAdjustmentCategory.TEMPORARY, FiscalAdjustmentDirection.NEGATIVE, "1000000");
 
         for (int month = 1; month <= 12; month++) {
-            FiscalPeriod period = new FiscalPeriod();
-            period.setYear(YEAR);
-            period.setMonth(month);
+            FiscalPeriod period = fiscalPeriodRepository.findByYearAndMonth(YEAR, month).orElseThrow();
             if (month <= 10) {
                 period.setStatus(month <= 6 ? FiscalPeriodStatus.TAX_FILED : FiscalPeriodStatus.MONTH_CLOSED);
                 period.setMonthClosedAt(LocalDateTime.now());

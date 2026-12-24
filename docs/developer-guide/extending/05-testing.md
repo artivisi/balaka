@@ -128,11 +128,12 @@ Required patterns:
 
 Period-scoped data (transactions, payroll runs, fiscal periods, schedules) goes into a year no other class uses. Add your class here when you reserve one.
 
-Posting is refused when the month has no fiscal period. `TestFiscalPeriods` (test sources) gives every test context an OPEN period for each month of 2000-2210 that the context's own data did not define, except the years in `TestFiscalPeriods.NO_PERIOD_YEARS`, which belong to tests of period creation. A test that needs a closed month closes the existing period and reopens it afterwards; a test that needs a missing month deletes the row and restores it.
+Posting is refused when the month has no fiscal period. `TestFiscalPeriods` (test sources) gives every test context an OPEN period for each month of 2000-2210 that the context's own data did not define, except the years in `TestFiscalPeriods.NO_PERIOD_YEARS`, which belong to functional tests of period creation. A test that needs a closed month closes the existing period and reopens it afterwards; a test that needs a missing month deletes the row and restores it.
 
 | Year / period | Owner |
 |---|---|
 | 2000-01 | RecurringSchedulerTest (fiscal period closed for the test, reopened after it) |
+| 2036, 2046 | WriteEndpointAuthorizationTest (2036: generate-year target, starts without periods; 2046: period and payroll fixture) |
 | 2001 | PurgeVoidedTransactionsApiTest (bounds < 2001-11-10) |
 | 2002-01..02 | AmortizationControllerFunctionalTest batch (2002-03..05: DecisionRequestTest) |
 | 2003-06-15 | ReportApiPersistenceTest (one project cost) |

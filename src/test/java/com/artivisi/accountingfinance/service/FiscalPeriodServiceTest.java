@@ -37,6 +37,15 @@ class FiscalPeriodServiceTest {
     @Autowired
     private FiscalPeriodService fiscalPeriodService;
 
+    @Autowired
+    private org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
+
+    /** This class creates periods in 2084-2099; the generated ones go, inside the test's transaction. */
+    @org.junit.jupiter.api.BeforeEach
+    void removeGeneratedPeriods() {
+        jdbcTemplate.update("DELETE FROM fiscal_periods WHERE year BETWEEN 2084 AND 2099");
+    }
+
     @Nested
     @DisplayName("Find Operations")
     class FindOperationsTests {

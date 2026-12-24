@@ -118,7 +118,7 @@ class WriteEndpointAuthorizationTest extends PlaywrightTestBase {
     private static final YearMonth PAYROLL_PERIOD = YearMonth.of(2037, 1);
     private static final YearMonth NEW_PAYROLL_PERIOD = YearMonth.of(2037, 2);
     private static final int FISCAL_YEAR = 2046;
-    private static final int GENERATED_FISCAL_YEAR = 2047;
+    private static final int GENERATED_FISCAL_YEAR = 2036;
     private static final int CLOSING_YEAR = 2048;
 
     private static Fixture fixture;
