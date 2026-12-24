@@ -286,6 +286,26 @@ class TransactionServiceTest {
     class PostTransactionTests {
 
         @Test
+        @DisplayName("post refuses a transaction whose template lines all evaluate to zero")
+        void postShouldRefuseTransactionWithoutJournalLines() {
+            JournalTemplate template = journalTemplateService.findById(INCOME_CONSULTING_TEMPLATE_ID);
+
+            Transaction transaction = new Transaction();
+            transaction.setJournalTemplate(template);
+            transaction.setTransactionDate(LocalDate.now());
+            transaction.setAmount(BigDecimal.ZERO);
+            transaction.setDescription("Transaksi bernilai nol");
+
+            Transaction draft = transactionService.create(transaction, null);
+
+            assertThatThrownBy(() -> transactionService.post(draft.getId(), "testuser"))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("Transaksi tidak menghasilkan baris jurnal");
+            assertThat(transactionRepository.findById(draft.getId()).orElseThrow().getStatus())
+                    .isEqualTo(TransactionStatus.DRAFT);
+        }
+
+        @Test
         @DisplayName("post should create balanced journal entries")
         void postShouldCreateBalancedJournalEntries() {
             // Create a new draft to post

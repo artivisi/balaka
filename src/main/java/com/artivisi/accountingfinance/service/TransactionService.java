@@ -321,6 +321,11 @@ public class TransactionService {
             createJournalEntriesFromTemplate(transaction, context);
         }
 
+        if (transaction.getJournalEntries().isEmpty()) {
+            throw new IllegalStateException("Transaksi tidak menghasilkan baris jurnal: template \""
+                    + transaction.getJournalTemplate().getTemplateName()
+                    + "\" tidak punya baris, atau semua barisnya bernilai nol.");
+        }
         validateJournalBalance(transaction.getJournalEntries());
         if (origin == PostingOrigin.USER && !Boolean.TRUE.equals(transaction.getJournalTemplate().getIsSystem())) {
             evidencePostingGuard.check(transaction);
