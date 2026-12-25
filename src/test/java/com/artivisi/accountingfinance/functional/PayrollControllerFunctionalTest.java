@@ -151,7 +151,8 @@ class PayrollControllerFunctionalTest extends PlaywrightTestBase {
         UUID approvedId = approvedRun(YearMonth.of(2031, 10));
         UUID calculatedId = calculatedRun(YearMonth.of(2031, 11));
 
-        navigateTo("/payroll");
+        // The list is paged by period, newest first; other classes in this context add later periods.
+        navigateTo("/payroll?size=1000");
         waitForPageLoad();
         assertThat(page.locator("#payroll-" + calculatedId)).hasCount(1);
 
@@ -161,6 +162,8 @@ class PayrollControllerFunctionalTest extends PlaywrightTestBase {
 
         assertThat(page).hasURL(baseUrl() + "/payroll?status=APPROVED");
         assertThat(page.locator("select#status")).hasValue("APPROVED");
+        navigateTo("/payroll?status=APPROVED&size=1000");
+        waitForPageLoad();
         assertThat(page.locator("#payroll-" + approvedId + " td").nth(0)).containsText("Oktober 2031");
         assertThat(page.locator("#payroll-" + approvedId + " td").nth(4)).hasText("Approved");
         assertThat(page.locator("#payroll-" + calculatedId)).hasCount(0);
