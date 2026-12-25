@@ -209,7 +209,7 @@ Frontend assets (Tailwind, Alpine) are built automatically during Maven `generat
 
 ## Current Release
 
-**2026.12.1-RELEASE** (#67 tax check: PPh 4(2) rent line, FP03 and PPh 23 bupot fixes; journal numbers on fiscal adjustment links; schema V028). See `docs/releases/2026.12.1-RELEASE.md`; previous: `2026.12-RELEASE.md`.
+**2026.12.2-RELEASE** (December 2026 review, milestone 1: payroll wage from salary components, fiscal period required for posting, no company/template fallbacks, one JE sequence; #69 first part; Spring Boot 4.2.1; schema V033). See `docs/releases/2026.12.2-RELEASE.md`; previous: `2026.12.1-RELEASE.md`.
 
 ## Current Focus
 
