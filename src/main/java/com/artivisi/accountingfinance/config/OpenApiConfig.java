@@ -1,8 +1,6 @@
 package com.artivisi.accountingfinance.config;
 
 import com.artivisi.accountingfinance.security.ApiScope;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.info.License;
@@ -14,6 +12,8 @@ import org.springdoc.core.models.GroupedOpenApi;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.io.ClassPathResource;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -93,7 +93,7 @@ public class OpenApiConfig {
     public OpenApiCustomizer extensionsCustomizer() {
         return openApi -> {
             try {
-                ObjectMapper mapper = new ObjectMapper();
+                JsonMapper mapper = JsonMapper.builder().build();
                 ClassPathResource resource = new ClassPathResource("openapi/extensions.json");
                 try (InputStream is = resource.getInputStream()) {
                     Map<String, Object> extensions = mapper.readValue(is,

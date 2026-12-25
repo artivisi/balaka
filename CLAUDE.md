@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-Indonesian accounting application for small businesses. Spring Boot 4.1 + Thymeleaf + PostgreSQL. Licensed under Apache License 2.0.
+Indonesian accounting application for small businesses. Spring Boot 4.2 + Thymeleaf + PostgreSQL. Licensed under Apache License 2.0.
 
 ## Current Status
 
