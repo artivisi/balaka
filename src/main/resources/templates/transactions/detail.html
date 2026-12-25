@@ -499,7 +499,7 @@
                 </div>
                 <div class="p-6"
                      hx-get th:hx-get="@{/evidence/transactions/{id}(id=${transaction.id})}"
-                     hx-trigger="load, evidence-changed from:body"
+                     hx-trigger="load, evidence-changed from:body" hx-sync="this:replace"
                      hx-swap="innerHTML">
                     <p class="text-sm text-gray-500">Memuat kelengkapan bukti...</p>
                 </div>

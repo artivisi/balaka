@@ -47,7 +47,7 @@
                        placeholder="Cari karyawan berdasarkan nama atau NIK..."
                        class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500"
                        hx-get="/settings/data-subjects"
-                       hx-trigger="keyup changed delay:300ms"
+                       hx-trigger="keyup changed delay:300ms" hx-sync="this:replace"
                        hx-target="#employee-table"
                        hx-swap="outerHTML">
                 <svg aria-hidden="true" class="absolute left-3 top-2.5 w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">

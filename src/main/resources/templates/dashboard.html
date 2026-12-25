@@ -113,7 +113,7 @@
             <!-- Recent Transactions - Loaded via HTMX -->
             <div id="recent-transactions-container"
                  hx-get="/dashboard/recent-transactions"
-                 hx-trigger="load, transactionsUpdated from:body"
+                 hx-trigger="load, transactionsUpdated from:body" hx-sync="this:replace"
                  hx-swap="innerHTML"
                  class="lg:col-span-2 bg-white rounded-lg shadow-sm border border-gray-200 flex flex-col min-h-0 order-last lg:order-first">
                 <!-- Loading skeleton -->
@@ -173,7 +173,7 @@
                 <!-- Account Balance Summary - Loaded via HTMX -->
                 <div id="section-saldo-kas"
                      hx-get="/dashboard/cash-bank-breakdown"
-                     hx-trigger="load, cashBankUpdated from:body"
+                     hx-trigger="load, cashBankUpdated from:body" hx-sync="this:replace"
                      hx-swap="innerHTML"
                      class="bg-white rounded-lg shadow-sm border border-gray-200 p-4 flex-1 min-h-0 flex flex-col">
                     <!-- Loading skeleton -->
@@ -195,7 +195,7 @@
                 <!-- Amortization Widget - Loaded via HTMX -->
                 <div id="amortization-widget"
                      hx-get="/dashboard/amortization-widget"
-                     hx-trigger="load, amortizationUpdated from:body"
+                     hx-trigger="load, amortizationUpdated from:body" hx-sync="this:replace"
                      hx-swap="innerHTML"
                      class="flex-shrink-0">
                     <!-- Loading skeleton -->
@@ -225,7 +225,7 @@
                 <div id="alert-widget"
                      sec:authorize="hasAuthority('ALERT_VIEW')"
                      hx-get="/dashboard/alerts"
-                     hx-trigger="load, alertsUpdated from:body"
+                     hx-trigger="load, alertsUpdated from:body" hx-sync="this:replace"
                      hx-swap="innerHTML"
                      class="flex-shrink-0">
                     <!-- Loading skeleton -->

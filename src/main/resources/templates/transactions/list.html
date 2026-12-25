@@ -129,7 +129,7 @@
                            placeholder="Cari template transaksi..."
                            autocomplete="off"
                            hx-get="/transactions/templates/search"
-                           hx-trigger="keyup changed delay:300ms, focus"
+                           hx-trigger="keyup changed delay:300ms, focus" hx-sync="this:replace"
                            hx-target="#template-search-results"
                            hx-swap="innerHTML"
                            hx-include="[name='q']"

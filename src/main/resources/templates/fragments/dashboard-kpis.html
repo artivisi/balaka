@@ -24,7 +24,7 @@
                        hx-get="/dashboard/kpis"
                        hx-target="#dashboard-kpis-container"
                        hx-swap="innerHTML"
-                       hx-trigger="change"
+                       hx-trigger="change" hx-sync="this:replace"
                        hx-include="this"
                        name="month"
                        class="text-xs border border-gray-300 rounded-lg px-2 py-1 focus:ring-2 focus:ring-primary-500 focus:border-primary-500"/>

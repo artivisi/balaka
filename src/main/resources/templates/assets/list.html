@@ -52,7 +52,7 @@
                            placeholder="Cari aset..."
                            class="pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500"
                            hx-get="/assets"
-                           hx-trigger="keyup changed delay:300ms"
+                           hx-trigger="keyup changed delay:300ms" hx-sync="this:replace"
                            hx-target="#asset-table"
                            hx-swap="outerHTML"
                            hx-include="[name='status'], [name='categoryId']">
@@ -67,7 +67,7 @@
                         id="filter-status"
                         class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500"
                         hx-get="/assets"
-                        hx-trigger="change"
+                        hx-trigger="change" hx-sync="this:replace"
                         hx-target="#asset-table"
                         hx-swap="outerHTML"
                         hx-include="[name='search'], [name='categoryId']">
@@ -83,7 +83,7 @@
                         id="filter-category"
                         class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500"
                         hx-get="/assets"
-                        hx-trigger="change"
+                        hx-trigger="change" hx-sync="this:replace"
                         hx-target="#asset-table"
                         hx-swap="outerHTML"
                         hx-include="[name='search'], [name='status']">

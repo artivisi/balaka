@@ -48,7 +48,7 @@
                     <label for="disposalType" class="block text-sm font-medium text-gray-700 mb-1">Tipe Pelepasan *</label>
                     <select id="disposalType" name="disposalType" required
                             th:hx-get="@{/assets/{id}/dispose/preview(id=${asset.id})}"
-                            hx-include="#disposalType, #proceeds" hx-target="#disposal-effect-container" hx-trigger="change"
+                            hx-include="#disposalType, #proceeds" hx-target="#disposal-effect-container" hx-trigger="change" hx-sync="this:replace"
                             class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500">
                         <option value="">-- Pilih Tipe --</option>
                         <option value="SOLD" th:selected="${disposalType?.name() == 'SOLD'}">Dijual</option>
@@ -68,7 +68,7 @@
                     <label for="proceeds" class="block text-sm font-medium text-gray-700 mb-1">Hasil Penjualan</label>
                     <input type="number" id="proceeds" name="proceeds" min="0" step="0.01" th:value="${proceeds}"
                            th:hx-get="@{/assets/{id}/dispose/preview(id=${asset.id})}"
-                           hx-include="#disposalType, #proceeds" hx-target="#disposal-effect-container" hx-trigger="input changed delay:300ms"
+                           hx-include="#disposalType, #proceeds" hx-target="#disposal-effect-container" hx-trigger="input changed delay:300ms" hx-sync="this:replace"
                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500"
                            placeholder="0">
                     <p class="mt-1 text-xs text-gray-500">Wajib untuk penjualan, tanpa PPN. Kosongkan untuk tipe lain.</p>

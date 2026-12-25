@@ -21,7 +21,7 @@
         <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-4 mb-4">
             <form th:action="@{/alerts/history}" method="get" class="flex flex-wrap gap-3 items-end"
                   hx-get="/alerts/history" hx-target="#alert-history-content" hx-swap="innerHTML"
-                  hx-push-url="true" hx-trigger="change from:select">
+                  hx-push-url="true" hx-trigger="change from:select" hx-sync="this:replace">
                 <div>
                     <label for="filterAlertType" class="block text-xs font-medium text-gray-500 mb-1">Tipe</label>
                     <select id="filterAlertType" name="alertType" class="px-3 py-1.5 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-primary-500">

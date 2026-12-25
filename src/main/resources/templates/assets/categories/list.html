@@ -30,7 +30,7 @@
                            placeholder="Cari kategori..."
                            class="pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500"
                            hx-get="/assets/categories"
-                           hx-trigger="keyup changed delay:300ms"
+                           hx-trigger="keyup changed delay:300ms" hx-sync="this:replace"
                            hx-target="#category-table"
                            hx-swap="outerHTML"
                            hx-include="[name='active']">
@@ -45,7 +45,7 @@
                         id="filter-active"
                         class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500"
                         hx-get="/assets/categories"
-                        hx-trigger="change"
+                        hx-trigger="change" hx-sync="this:replace"
                         hx-target="#category-table"
                         hx-swap="outerHTML"
                         hx-include="[name='search']">

@@ -22,7 +22,7 @@
                            placeholder="Cari proyek..."
                            class="pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500"
                            hx-get="/projects"
-                           hx-trigger="keyup changed delay:300ms"
+                           hx-trigger="keyup changed delay:300ms" hx-sync="this:replace"
                            hx-target="#project-table"
                            hx-swap="outerHTML"
                            hx-include="[name='status'],[name='clientId']">
@@ -37,7 +37,7 @@
                         name="status"
                         class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500"
                         hx-get="/projects"
-                        hx-trigger="change"
+                        hx-trigger="change" hx-sync="this:replace"
                         hx-target="#project-table"
                         hx-swap="outerHTML"
                         hx-include="[name='search'],[name='clientId']">
@@ -54,7 +54,7 @@
                      th:data-initial-id="${clientId}"
                      th:data-initial-label="${clientLabel}"
                      hx-get="/projects"
-                     hx-trigger="picker:selected"
+                     hx-trigger="picker:selected" hx-sync="this:replace"
                      hx-target="#project-table"
                      hx-swap="outerHTML"
                      hx-include="[name='search'],[name='status'],input[name='clientId']">

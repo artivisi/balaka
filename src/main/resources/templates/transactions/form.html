@@ -334,7 +334,7 @@
                                  th:if="${selectedTemplate != null}"
                                  hx-get="/transactions/preview"
                                  th:hx-vals="${'{&quot;templateId&quot;: &quot;' + selectedTemplate.id + '&quot;}'}"
-                                 hx-trigger="load, amount-changed from:body, account-changed from:body, var-changed from:body"
+                                 hx-trigger="load, amount-changed from:body, account-changed from:body, var-changed from:body" hx-sync="this:replace"
                                  hx-include="[name='amount'], [name^='accountMapping'], [name^='var_']">
                                 <div class="p-8 text-center text-gray-500">
                                     <div class="animate-pulse">Memuat preview...</div>
