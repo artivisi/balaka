@@ -12,11 +12,14 @@
 // Initialize Alpine.js components in HTMX-swapped content that Alpine's
 // MutationObserver has not initialized. initTree skips initialized elements, so
 // components already bound keep their state: destroying and re-creating them here
-// reset input typed between the swap and htmx:afterSettle.
+// reset input typed between the swap and htmx:after:settle.
 // See: https://github.com/alpinejs/alpine/discussions/4478
-document.addEventListener('htmx:afterSettle', (event) => {
-    if (globalThis.Alpine && event.detail.target) {
-        Alpine.initTree(event.detail.target)
+document.addEventListener('htmx:after:settle', (event) => {
+    if (!globalThis.Alpine) return
+    for (const node of event.detail.newContent) {
+        if (node instanceof Element && node.isConnected) {
+            Alpine.initTree(node)
+        }
     }
 });
 

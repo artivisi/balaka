@@ -149,10 +149,10 @@ class QuickTransactionTest extends PlaywrightTestBase {
     @DisplayName("An amount typed as soon as the form appears survives HTMX settling")
     void shouldKeepAmountTypedBeforeSettle() {
         modal.openModal();
-        // Widen the window between the swap (Alpine initializes the form) and htmx:afterSettle
+        // Widen the window between the swap (Alpine initializes the form) and htmx:after:settle
         page.evaluate("() => { htmx.config.defaultSettleDelay = 1000;"
                 + " window.__quickFormSettled = false;"
-                + " document.addEventListener('htmx:afterSettle', () => { window.__quickFormSettled = true; }, { once: true }); }");
+                + " document.addEventListener('htmx:after:settle', () => { window.__quickFormSettled = true; }, { once: true }); }");
         page.getByTestId("template-frequent-" + fixed.getId()).click();
         waitForQuickFormVisible();
 

@@ -183,8 +183,11 @@
             }
 
             // Show dropdown when HTMX swaps content
+            // htmx 4 fires htmx:after:swap on the element that sent the request
             if (searchResults) {
-                searchResults.addEventListener('htmx:afterSwap', showDropdown);
+                document.addEventListener('htmx:after:swap', function(e) {
+                    if (e.detail.ctx.target === searchResults) showDropdown();
+                });
             }
 
             // Also show on input focus

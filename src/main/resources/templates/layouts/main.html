@@ -12,13 +12,15 @@
     <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
     <link rel="stylesheet" th:href="@{/css/app.css}">
     <link rel="stylesheet" th:href="@{${theme.themeCssPath}}">
-    <script th:src="@{/js/htmx-2.0.10.min.js}"></script>
+    <!-- htmx 4 swaps 4xx/5xx bodies into the target by default; error responses here are full pages, not fragments -->
+    <meta name="htmx-config" content='{"noSwap": [204, 304, "4xx", "5xx"]}'>
+    <script th:src="@{/js/htmx-4.0.2.min.js}"></script>
     <script th:attr="nonce=${cspNonce}">
         // Configure HTMX to include CSRF token in requests
-        document.addEventListener('htmx:configRequest', function(evt) {
+        document.addEventListener('htmx:config:request', function(evt) {
             const csrfToken = document.querySelector('meta[name="_csrf"]').content;
             const csrfHeader = document.querySelector('meta[name="_csrf_header"]').content;
-            evt.detail.headers[csrfHeader] = csrfToken;
+            evt.detail.ctx.request.headers[csrfHeader] = csrfToken;
         });
         // Add the CSRF header to every same-origin state-changing fetch()
         (function () {
