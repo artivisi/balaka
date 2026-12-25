@@ -248,8 +248,8 @@ class DataSubjectControllerFunctionalTest extends PlaywrightTestBase {
                         .setForm(FormData.create().set("reason", "   ").set("confirm", "on"))
                         .setMaxRedirects(0));
         assertThat(response.status()).isEqualTo(302);
-        assertThat(response.headers())
-                .containsEntry("location", baseUrl() + "/settings/data-subjects/" + employee.getId() + "/anonymize");
+        assertThat(redirectTarget(response))
+                .isEqualTo(baseUrl() + "/settings/data-subjects/" + employee.getId() + "/anonymize");
 
         navigateTo("/settings/data-subjects/" + employee.getId() + "/anonymize");
         waitForPageLoad();

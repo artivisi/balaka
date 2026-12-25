@@ -361,7 +361,7 @@ class PaymentTermControllerFunctionalTest extends PlaywrightTestBase {
                 RequestOptions.create().setHeader(csrfHeader, csrfToken).setMaxRedirects(0));
 
         assertEquals(302, response.status());
-        assertEquals(baseUrl() + "/projects/" + noClient.getCode(), response.headers().get("location"));
+        assertEquals(baseUrl() + "/projects/" + noClient.getCode(), redirectTarget(response));
         assertTrue(invoiceRepository.findByPaymentTermId(term.getId()).isEmpty(), "Invoice created without client");
 
         navigateTo("/projects/" + noClient.getCode());

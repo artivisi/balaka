@@ -111,6 +111,18 @@ public abstract class PlaywrightTestBase {
         return "http://localhost:" + port;
     }
 
+    /**
+     * Target of a redirect response as an absolute URL. The Location header is relative since
+     * Spring Boot 4.2 (Tomcat 11.0.30) and absolute before it; both name the same target.
+     */
+    protected String redirectTarget(com.microsoft.playwright.APIResponse response) {
+        String location = response.headers().get("location");
+        if (location == null) {
+            throw new AssertionError("Response " + response.status() + " has no Location header");
+        }
+        return java.net.URI.create(baseUrl() + "/").resolve(location).toString();
+    }
+
     protected void navigateTo(String path) {
         try {
             page.navigate(baseUrl() + path);

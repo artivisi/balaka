@@ -282,7 +282,7 @@ class ProductionOrderControllerFunctionalTest extends PlaywrightTestBase {
         APIResponse zeroQty = postForm("/inventory/production/save",
                 orderForm(csrf, null, f.bom.getId(), "0"));
         assertEquals(302, zeroQty.status());
-        assertEquals(baseUrl() + "/inventory/production/create", zeroQty.headers().get("location"));
+        assertEquals(baseUrl() + "/inventory/production/create", redirectTarget(zeroQty));
         navigateTo("/inventory/production/create");
         waitForPageLoad();
         assertThat(page.getByTestId("flash-error")).hasText("Jumlah produksi harus lebih dari 0");
@@ -499,7 +499,7 @@ class ProductionOrderControllerFunctionalTest extends PlaywrightTestBase {
         String csrf = csrf();
 
         APIResponse save = postForm("/inventory/production/save", orderForm(csrf, order.getId(), f.bom.getId(), "99"));
-        assertEquals(baseUrl() + "/inventory/production/" + order.getId() + "/edit", save.headers().get("location"));
+        assertEquals(baseUrl() + "/inventory/production/" + order.getId() + "/edit", redirectTarget(save));
 
         Map<String, String> actions = Map.of(
                 "start", "Order tidak dapat dimulai dari status COMPLETED",
@@ -508,7 +508,7 @@ class ProductionOrderControllerFunctionalTest extends PlaywrightTestBase {
         for (var action : actions.entrySet()) {
             APIResponse response = postForm("/inventory/production/" + order.getId() + "/" + action.getKey(),
                     FormData.create().set("_csrf", csrf));
-            assertEquals(baseUrl() + "/inventory/production/" + order.getId(), response.headers().get("location"));
+            assertEquals(baseUrl() + "/inventory/production/" + order.getId(), redirectTarget(response));
             navigateTo("/inventory/production/" + order.getId());
             waitForPageLoad();
             assertThat(page.getByTestId("flash-error")).hasText(action.getValue());
