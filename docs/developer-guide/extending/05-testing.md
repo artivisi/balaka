@@ -205,6 +205,7 @@ Posting is refused when the month has no fiscal period. `TestFiscalPeriods` (tes
 | 2101 / 2102 / 2103 | FiscalYearClosingPersistenceTest (closed / reversed / empty) |
 | 2104-01, 2104-03 | Tag CRUD/assignment, TagReportTest |
 | 2105-01 | JournalEntryUiTest |
+| 2106-01 | HtmxErrorFeedbackTest |
 | 2107 | FinancialAnalysisApiTest |
 | 2108-02 | QuickTransactionTest |
 | 2109 / 2110 / 2111 / 2112 | FinancialAnalysisApiTest receivables / SellerAnalysisReportTest receivables / FinancialAnalysisApiTest payables / SellerAnalysisReportTest payables |

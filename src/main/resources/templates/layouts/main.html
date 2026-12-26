@@ -45,6 +45,7 @@
          listener is attached before Alpine fires it and processes the DOM -->
     <script defer th:src="@{/js/alpine-persist-3.15.12.min.js}"></script>
     <script defer th:src="@{/js/submit-once.js}"></script>
+    <script defer th:src="@{/js/htmx-errors.js}"></script>
     <script defer th:src="@{/js/alpine-components.js}"></script>
     <script defer th:src="@{/js/alpine-csp-3.15.12.min.js}"></script>
     <style th:attr="nonce=${cspNonce}">
@@ -888,6 +889,16 @@
             }
         })();
     </script>
+
+    <!-- Reason for a failed htmx request; filled by /js/htmx-errors.js -->
+    <div id="htmx-error" popover="manual" role="alert"
+         class="fixed top-4 right-4 left-auto bottom-auto m-0 w-80 max-w-[calc(100vw-2rem)] p-0 rounded-lg border border-red-300 bg-red-50 text-red-800 shadow-lg">
+        <div class="flex items-start gap-3 p-4">
+            <p id="htmx-error-message" class="flex-1 text-sm"></p>
+            <button type="button" id="htmx-error-close" aria-label="Tutup pesan"
+                    class="text-lg leading-none text-red-600 hover:text-red-900 cursor-pointer">&times;</button>
+        </div>
+    </div>
 
     <!-- Page-specific scripts placeholder -->
     <th:block th:if="${scripts}">

@@ -449,7 +449,7 @@ public class JournalTemplateController {
     @PreAuthorize(HAS_EDIT)
     public String addTag(@PathVariable UUID id, @RequestParam String tag, Model model) {
         if (tag == null || tag.isBlank()) {
-            throw new IllegalArgumentException("Tag is required");
+            throw new IllegalArgumentException("Tag wajib diisi");
         }
         journalTemplateService.addTag(id, tag);
         model.addAttribute(ATTR_TEMPLATE_ID, id);
