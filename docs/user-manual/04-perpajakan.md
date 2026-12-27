@@ -387,6 +387,8 @@ Periode dengan status **SPT Dilaporkan** tidak bisa dibuka kembali.
 
 Saat pengguna mencoba memposting transaksi ke bulan yang sudah ditutup, sistem menampilkan pesan error dan transaksi tidak akan diposting. Pastikan periode dalam status **Terbuka** sebelum memposting transaksi.
 
+Aturan yang sama berlaku untuk jurnal manual dan untuk void. Void atas transaksi di periode tertutup ditolak dengan pesan `Transaksi tidak dapat dibatalkan: periode <bulan> <tahun> berstatus <status>`. Catat jurnal koreksi di periode yang masih terbuka.
+
 ---
 
 ## Kalender Pajak

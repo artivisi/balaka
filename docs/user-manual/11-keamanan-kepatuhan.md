@@ -188,11 +188,12 @@ Percobaan login yang gagal dibatasi oleh aplikasi per akun, terlepas dari alamat
 ### Proses
 
 1. Identifikasi data subject
-2. Anonymize PII fields:
-   - Nama → "Anonymized User #123"
-   - NPWP → "XX.XXX.XXX.X-XXX.XXX"
-   - Alamat → "Anonymized Address"
-3. Retain non-PII untuk reporting
+2. Data karyawan diubah:
+   - Nama → `ANONYMIZED-` diikuti 8 karakter pertama ID karyawan
+   - Email, telepon, alamat, NIK, NPWP, dan nomor BPJS dikosongkan
+   - Karyawan dinonaktifkan
+3. Akun login yang tertaut ke karyawan ikut ditutup: nama diganti dengan nama anonim, email dan data MFA dihapus, akun dinonaktifkan, sesi dan token API diakhiri. Username tetap tersimpan karena catatan audit merujuknya.
+4. Retain non-PII untuk reporting
 
 ### Data yang TIDAK di-anonymize
 

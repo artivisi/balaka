@@ -301,6 +301,24 @@ Aplikasi ini menggunakan pendekatan **transaction-centric** - Anda mencatat tran
 | **Posted** | Sudah diposting, mempengaruhi saldo |
 | **Void** | Dibatalkan, jurnal reversal dibuat |
 
+Aturan posting dan pembatalan:
+
+- Posting ditolak bila bulan pada tanggal transaksi belum punya periode fiskal atau periodenya sudah ditutup. Lihat [Periode Fiskal](04-perpajakan.md#periode-fiskal).
+- Posting ditolak bila transaksi tidak menghasilkan baris jurnal, yaitu saat template tidak punya baris atau semua barisnya bernilai nol.
+- Void ditolak bila periode pada tanggal transaksi sudah ditutup. Koreksinya dicatat sebagai jurnal baru di periode yang masih terbuka.
+
+### Nomor Transaksi dan Nomor Jurnal
+
+Nomor transaksi (`TRX-YYYY-NNNN`) dan nomor jurnal (`JE-YYYY-NNNN`) diberikan saat posting. Tahun pada nomor mengikuti tanggal transaksi. Transaksi bertanggal Desember yang diposting pada Januari mendapat nomor tahun Desember tersebut.
+
+Jurnal manual dan transaksi dari template mengambil nomor jurnal dari urutan yang sama, sehingga satu nomor hanya dipakai satu transaksi.
+
+### Pesan Penolakan
+
+Sebagian tombol bekerja tanpa memuat ulang halaman, misalnya **Posting** dan **Hapus** pada daftar transaksi. Bila server menolak tindakan itu, kotak merah di kanan atas halaman menampilkan alasannya. Contoh: transaksi yang hendak diposting ternyata sudah diposting pengguna lain.
+
+Kotak ditutup dengan tombol **×**, atau hilang setelah tindakan berikutnya berhasil. Pesan "Server tidak dapat dihubungi" berarti permintaan tidak sampai ke server; periksa koneksi, lalu ulangi.
+
 ---
 
 ## Penyesuaian (Adjustments)

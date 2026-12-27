@@ -41,6 +41,14 @@ Seed data adalah paket data awal yang berisi:
 
 > **Catatan**: Proses import akan menggantikan data existing. Pastikan tidak ada data penting sebelum import.
 
+Data perusahaan tidak ikut diganti oleh import. Hanya akun posting pada **Pengaturan → Profil Perusahaan** yang dikosongkan, karena bagan akunnya berganti; pilih ulang setelah import (lihat [Akun Posting Jurnal Otomatis](#akun-posting-jurnal-otomatis)).
+
+### Data Perusahaan
+
+Halaman **Setup Awal** pada instalasi baru meminta **Nama Perusahaan** bersama data administrator pertama. Data lain (NPWP, alamat, penanda tangan) diisi di **Pengaturan → Profil Perusahaan**.
+
+Laporan dan dokumen yang mencetak identitas perusahaan memerlukan data ini. Bila belum ada, halaman terkait menampilkan pesan `Data perusahaan belum diisi. Isi di Pengaturan > Perusahaan.`
+
 ---
 
 ## Feature Overview
@@ -119,6 +127,21 @@ Template menentukan akun-akun yang terlibat dalam suatu jenis transaksi.
 ![Daftar Template](screenshots/service/templates-list.png)
 
 Lihat [Referensi Template](12-lampiran-template.md) untuk daftar lengkap template standar.
+
+Aplikasi membuat jurnal otomatis lewat template berikut dan mencarinya berdasarkan nama. Template ini tidak dapat diganti namanya, dinonaktifkan, atau dihapus.
+
+| Proses | Nama template |
+|--------|---------------|
+| Jurnal manual | Jurnal Manual |
+| Penyusutan | Penyusutan Aset |
+| Tutup buku tahunan | Jurnal Penutup Tahun |
+| Posting payroll | Post Gaji Bulanan |
+| Pelunasan invoice | Terima Pelunasan Piutang |
+| Pelepasan aset | Pelepasan Aset Tetap, Penghapusan Aset Tetap |
+| Persediaan | Pembelian Persediaan, Penjualan Persediaan, Penyesuaian Persediaan Masuk, Penyesuaian Persediaan Keluar |
+| Pemotongan PPh | Pemotongan PPh 23 oleh Pelanggan, Pembayaran dengan Pemotongan PPh, Setor PPh Dipotong |
+
+Bila salah satu tidak ada, proses yang memerlukannya berhenti dengan pesan `Template jurnal "<nama>" tidak ditemukan`. Tidak semua paket seed memuat keempat belas template; buat template dengan nama yang sama bila prosesnya digunakan.
 
 ---
 

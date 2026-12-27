@@ -72,7 +72,7 @@ Indonesian accounting application for small businesses. Spring Boot 4.2 + Thymel
 | Tax Compliance | `docs/04-tax-compliance.md` |
 | Implementation Plan | `docs/06-implementation-plan.md` |
 | ADRs | `docs/adr/` |
-| User Manual | `docs/user-manual/*.md` (20 files, 17 sections + appendices) |
+| User Manual | `docs/user-manual/*.md` (24 files, 21 sections + appendices) |
 | User Manual Guidelines | `docs/user-manual-creation-guidelines.md` (section extraction rules, duplicate prevention) |
 | Security Exclusions | `spotbugs-exclude.xml` (SpotBugs false positives with justifications) |
 | Entities | `src/main/java/.../entity/` |

@@ -66,6 +66,13 @@ Buka menu **Inventori** > **Produk**.
    - Akun HPP
 3. Klik **Simpan**
 
+### Menonaktifkan Produk
+
+Tombol **Nonaktifkan** ada di halaman detail produk. Permintaan ditolak dalam dua keadaan:
+
+- Produk masih memiliki stok. Keluarkan atau sesuaikan stok sampai nol lebih dulu.
+- Produk tercantum di Bill of Materials yang aktif, sebagai produk jadi atau komponen. Nonaktifkan BOM tersebut lebih dulu.
+
 ### Kategori Produk
 
 Buka menu **Inventori** > **Kategori**.
