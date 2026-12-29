@@ -1,4 +1,15 @@
 ---
+# Installed from the collections' GitHub repositories at a pinned tag, not from
+# galaxy.ansible.com: a Galaxy outage (503 from 2026-12-26) failed the CI guard job.
+# The versions are the ones the playbooks were last run with.
 collections:
-  - name: community.general
-  - name: community.postgresql
+  - name: https://github.com/ansible-collections/community.general.git
+    type: git
+    version: 13.2.0
+  - name: https://github.com/ansible-collections/community.postgresql.git
+    type: git
+    version: 4.2.0
+  # Dependency of community.general; listed so that it is not looked up on Galaxy.
+  - name: https://github.com/ansible-collections/community.library_inventory_filtering.git
+    type: git
+    version: 1.1.5
