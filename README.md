@@ -71,7 +71,7 @@ Accounting application for Indonesian small businesses. Spring Boot 4.2 + Thymel
 
 **Phases 0-20 complete.** Core accounting, tax compliance, payroll, fixed assets, inventory & production, security hardening, API foundation, bank reconciliation, analytics, invoicing, recurring transactions, tax data management, OpenAPI, fiscal adjustments, payroll API, user manual, SPT Tahunan export, PPh 21 TER, scheduled payroll, free-form journal API.
 
-Current release: **2026.12.3-RELEASE** ([notes](docs/releases/2026.12.3-RELEASE.md)).
+Current release: **2026.12.4-RELEASE** ([notes](docs/releases/2026.12.4-RELEASE.md)).
 
 - 3,600+ tests, 80%+ line coverage
 - 4 industry seed packs, 24-file user manual

@@ -210,7 +210,7 @@ Frontend assets (Tailwind, Alpine) are built automatically during Maven `generat
 
 ## Current Release
 
-**2026.12.3-RELEASE** (HTMX 2.0.11; a refused HTMX action shows the reason, B-15; schema V033 unchanged). See `docs/releases/2026.12.3-RELEASE.md`; previous: `2026.12.2-RELEASE.md` (December 2026 review, milestone 1; Spring Boot 4.2.1).
+**2026.12.4-RELEASE** (import window, import ADMIN only, account files refused on upload; schema V034). See `docs/releases/2026.12.4-RELEASE.md`; previous: `2026.12.3-RELEASE.md` (HTMX 2.0.11; B-15 htmx error box).
 
 ## Current Focus
 
