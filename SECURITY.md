@@ -13,7 +13,9 @@ We take security vulnerabilities seriously. If you discover a security issue, pl
 ### How to Report
 
 1. **Do NOT create a public GitHub issue** for security vulnerabilities
-2. Send an email to: **security@artivisi.com**
+2. Report privately through one of these channels:
+   - Email: **security@artivisi.com**
+   - GitHub private vulnerability reporting: open the repository's **Security** tab and choose **Report a vulnerability** (https://github.com/artivisi/balaka/security/advisories/new)
 3. Include the following information:
    - Description of the vulnerability
    - Steps to reproduce
@@ -99,4 +101,4 @@ We appreciate the security research community's efforts in helping keep our user
 
 ---
 
-Last updated: December 2025
+Last updated: January 2027
