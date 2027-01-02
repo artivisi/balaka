@@ -7,6 +7,7 @@ import com.artivisi.accountingfinance.repository.ChartOfAccountRepository;
 import com.artivisi.accountingfinance.repository.ClientRepository;
 import com.artivisi.accountingfinance.repository.CompanyConfigRepository;
 import com.artivisi.accountingfinance.repository.JournalEntryRepository;
+import com.artivisi.accountingfinance.service.DataImportWindowService;
 import com.artivisi.accountingfinance.ui.PlaywrightTestBase;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -77,9 +78,44 @@ class DataImportPersistenceTest extends PlaywrightTestBase {
     @Autowired
     private JdbcTemplate jdbcTemplate;
 
+    @Autowired
+    private DataImportWindowService dataImportWindowService;
+
     @BeforeEach
     void setupAndLogin() {
+        dataImportWindowService.open(30, "admin");
         loginAsAdmin();
+    }
+
+    @Test
+    @DisplayName("Roles granted by an administrator's import are attributed to the administrator and audit-logged")
+    void roleImportIsAttributedToUploaderAndAudited() throws IOException {
+        Integer before = jdbcTemplate.queryForObject("""
+                SELECT count(*) FROM user_roles r JOIN users u ON u.id = r.id_user
+                WHERE u.username = 'staff' AND r.role = 'ACCOUNTANT'""", Integer.class);
+        assertThat(before).isZero();
+        java.time.LocalDateTime start = java.time.LocalDateTime.now();
+
+        Path zip = zip("roles.zip", Map.of(
+                "29_user_roles.csv", "username,role,created_by,created_at\nstaff,ACCOUNTANT,system,\n"));
+        submitImport(zip, true);
+
+        assertThat(page.locator("#import-success-message"))
+                .hasText(Pattern.compile("Import berhasil: 1 record data, 0 dokumen dalam \\d+ ms"));
+        // The file says "system"; the stored value is the signed-in uploader.
+        assertThat(jdbcTemplate.queryForObject("""
+                SELECT r.created_by FROM user_roles r JOIN users u ON u.id = r.id_user
+                WHERE u.username = 'staff' AND r.role = 'ACCOUNTANT'""", String.class)).isEqualTo("admin");
+        assertThat(jdbcTemplate.queryForList("""
+                SELECT details FROM security_audit_logs
+                WHERE event_type = 'USER_ROLE_CHANGE' AND username = 'admin' AND success AND timestamp >= ?""",
+                String.class, start))
+                .containsExactly("Data import granted role ACCOUNTANT to user staff");
+        assertThat(jdbcTemplate.queryForList("""
+                SELECT details FROM security_audit_logs
+                WHERE event_type = 'DATA_IMPORT' AND username = 'admin' AND success AND timestamp >= ?""",
+                String.class, start))
+                .containsExactly("Data import completed: 1 records, 0 documents");
     }
 
     @Test

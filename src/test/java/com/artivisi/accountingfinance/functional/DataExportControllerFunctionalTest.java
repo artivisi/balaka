@@ -44,7 +44,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * Full data export (Pengaturan → Ekspor Data): the statistics shown on the page, the ZIP produced by
  * "Ekspor Semua Data" (entries listed on the page, CSV rows matching the database), the audit trail of
- * the export, and the DATA_IMPORT permission guarding it.
+ * the export, and the DATA_EXPORT permission guarding it.
  */
 @DisplayName("Data Export Controller Tests")
 @Import(ServiceTestDataInitializer.class)
@@ -177,7 +177,7 @@ class DataExportControllerFunctionalTest extends PlaywrightTestBase {
     }
 
     @Test
-    @DisplayName("Should deny the export page and download to a user without DATA_IMPORT")
+    @DisplayName("Should deny the export page and download to a user without DATA_EXPORT")
     void shouldDenyWithoutDataImportPermission() {
         User auditor = createUser(Role.AUDITOR);
         LocalDateTime before = LocalDateTime.now().minusSeconds(1);

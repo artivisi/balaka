@@ -46,7 +46,21 @@ Data sensitif (NPWP, nomor rekening) tetap ditampilkan dalam bentuk asli untuk p
 
 **URL:** `/settings/import`
 
-**Permission:** `DATA_IMPORT`
+**Permission:** `DATA_IMPORT` (hanya ADMIN)
+
+### Jendela Import
+
+Upload lewat halaman ini dan lewat `POST /api/data-import` hanya diproses selama jendela import terbuka.
+
+- ADMIN membuka jendela di halaman Import Data dengan mengisi durasi 1 sampai 240 menit. Jendela tertutup sendiri saat durasinya habis, atau ditutup dengan tombol **Tutup Jendela Import**.
+- Di luar jendela, halaman web menolak upload dengan pesan kesalahan dan API menjawab `409`.
+- Pembukaan, penutupan, setiap import, setiap import yang ditolak, dan setiap role yang ditambahkan oleh import dicatat di log audit keamanan.
+
+### Data Akun
+
+File `28_users.csv`, `29_user_roles.csv`, `31_telegram_user_links.csv`, dan `32_audit_logs.csv` yang berisi baris data hanya diterima dari halaman web dan hanya bila pengunggah memiliki permission `USER_EDIT`. API menolak arsip yang memuatnya dengan `400`. Role yang ditambahkan oleh import dicatat atas nama pengunggah; kolom `created_by` di file diabaikan.
+
+Wizard setup awal memuat seed pack dari aplikasi sendiri dan tidak memerlukan jendela import.
 
 ### Field
 

@@ -120,13 +120,48 @@ public class DataImportService {
     private Map<String, BillOfMaterial> billOfMaterialMap;
 
     /**
-     * Import data from a ZIP archive.
+     * Files that create or replace accounts, roles, Telegram links and the audit log. An
+     * uploaded archive may carry rows for them only when the uploader manages users.
+     */
+    public static final Set<String> ACCOUNT_FILES = Set.of(
+            "28_users.csv", "29_user_roles.csv", "31_telegram_user_links.csv", "32_audit_logs.csv");
+
+    // Set per import run, like the reference maps above.
+    private String roleGrantActor;
+    private List<RoleGrant> roleGrants;
+
+    /**
+     * Import data from a ZIP archive. Entry point for trusted callers (setup wizard, seed
+     * loaders); uploads go through {@link #importUploadedData}.
      * Only truncates and replaces tables that have actual data in the CSV files.
      * Tables with empty CSV (header only) are left untouched.
      */
     @Transactional(rollbackFor = IOException.class)
     public ImportResult importAllData(byte[] zipData) throws IOException {
+        return runImport(zipData, null);
+    }
+
+    /**
+     * Import an archive uploaded by a user or an API client.
+     * The archive is refused as a whole when it carries rows for {@link #ACCOUNT_FILES} and
+     * {@code accountFilesAllowed} is false. Roles granted by the archive are recorded as
+     * created by {@code uploadedBy}; the created_by column of the file is ignored.
+     *
+     * @throws IllegalArgumentException when the archive carries account data the caller may not import
+     */
+    @Transactional(rollbackFor = IOException.class)
+    public ImportResult importUploadedData(byte[] zipData, boolean accountFilesAllowed, String uploadedBy)
+            throws IOException {
+        if (uploadedBy == null || uploadedBy.isBlank()) {
+            throw new IllegalArgumentException("uploadedBy is required for an uploaded import");
+        }
+        return runImport(zipData, new Upload(accountFilesAllowed, uploadedBy));
+    }
+
+    private ImportResult runImport(byte[] zipData, Upload upload) throws IOException {
         log.info("Starting data import");
+        roleGrantActor = upload == null ? null : upload.uploadedBy();
+        roleGrants = new ArrayList<>();
         long startTime = System.currentTimeMillis();
 
         // Extract ZIP contents
@@ -141,6 +176,15 @@ public class DataImportService {
                 .collect(java.util.stream.Collectors.toSet());
 
         log.info("Files with data: {}", LogSanitizer.sanitize(filesWithData.toString()));
+
+        if (upload != null && !upload.accountFilesAllowed()) {
+            List<String> refused = filesWithData.stream().filter(ACCOUNT_FILES::contains).sorted().toList();
+            if (!refused.isEmpty()) {
+                throw new IllegalArgumentException(
+                        "Import refused: the archive carries account data that this caller may not import: "
+                                + String.join(", ", refused));
+            }
+        }
 
         // A company_config row without company_name only carries industry and posting
         // accounts for the existing company, so the company row itself is kept.
@@ -177,7 +221,7 @@ public class DataImportService {
         long duration = System.currentTimeMillis() - startTime;
         log.info("Data import completed in {}ms, {} total records", duration, totalRecords);
 
-        return new ImportResult(totalRecords, documentCount, duration);
+        return new ImportResult(totalRecords, documentCount, duration, List.copyOf(roleGrants));
     }
 
     /**
@@ -1828,9 +1872,11 @@ public class DataImportService {
             if (user == null) continue;
 
             Role role = Role.valueOf(getField(row, 1));
-            String createdBy = getField(row, 2);
+            // An uploaded archive does not choose who the grant is attributed to.
+            String createdBy = roleGrantActor == null ? getField(row, 2) : roleGrantActor;
             // column 3 = created_at (ignored, auto-generated)
             user.addRole(role, createdBy);
+            roleGrants.add(new RoleGrant(username, role));
         }
         userRepository.saveAll(userMap.values());
         return rows.size();
@@ -2201,5 +2247,10 @@ public class DataImportService {
     }
 
     // Result record
-    public record ImportResult(int totalRecords, int documentCount, long durationMs) {}
+    /** @param roleGrants roles the archive added to users, in file order */
+    public record ImportResult(int totalRecords, int documentCount, long durationMs, List<RoleGrant> roleGrants) {}
+
+    public record RoleGrant(String username, Role role) {}
+
+    private record Upload(boolean accountFilesAllowed, String uploadedBy) {}
 }

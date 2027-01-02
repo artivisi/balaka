@@ -174,6 +174,8 @@ Industri perusahaan dikonfigurasi di **Pengaturan** > **Perusahaan** (field `ind
 
 AI dapat menginisialisasi data perusahaan via `POST /api/data-import` (scope: `data:import`).
 
+Import lewat API hanya diproses selama jendela import terbuka; ADMIN membukanya di **Pengaturan > Import Data** untuk durasi 1 sampai 240 menit. Di luar jendela API menjawab `409`. Token harus milik pengguna dengan role ADMIN. Arsip yang memuat baris data pada `28_users.csv`, `29_user_roles.csv`, `31_telegram_user_links.csv`, atau `32_audit_logs.csv` ditolak dengan `400`.
+
 **Format:** File ZIP berisi file CSV bernomor urut:
 
 | File | Isi |

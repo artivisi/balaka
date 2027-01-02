@@ -33,11 +33,14 @@ Seed data adalah paket data awal yang berisi:
 
 ### Langkah Import
 
+Import hanya dapat dilakukan oleh pengguna dengan role ADMIN.
+
 1. Buka menu **Pengaturan** di sidebar
 2. Pilih tab **Import Data**
-3. Klik **Pilih File** dan pilih file ZIP seed data
-4. Review preview data yang akan diimpor
-5. Klik **Import**
+3. Pada bagian **Jendela Import**, isi durasi dalam menit (1 sampai 240) lalu klik **Buka Jendela Import**
+4. Klik **Pilih File** dan pilih file ZIP seed data
+5. Klik **Import Data** dan setujui konfirmasi
+6. Klik **Tutup Jendela Import**, atau biarkan jendela tertutup sendiri saat durasinya habis
 
 > **Catatan**: Proses import akan menggantikan data existing. Pastikan tidak ada data penting sebelum import.
 
