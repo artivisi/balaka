@@ -125,7 +125,8 @@ Saat pertama dijalankan:
 1. Flyway akan membuat schema (V001-V005)
 2. Login sebagai admin
 3. Buka **Pengaturan > Import Data**
-4. Import seed pack sesuai industri
+4. Buka jendela import (isi durasi dalam menit)
+5. Import seed pack sesuai industri
 
 ### 6. Simpan Snapshot Database
 

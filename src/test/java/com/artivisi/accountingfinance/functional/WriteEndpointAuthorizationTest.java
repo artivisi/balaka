@@ -505,7 +505,7 @@ class WriteEndpointAuthorizationTest extends PlaywrightTestBase {
                 o -> o, any(Permission.TRANSACTION_EDIT, Permission.JOURNAL_EDIT, Permission.INVOICE_EDIT),
                 documentState));
 
-        c.add(post("/settings/export/download", form(), any(Permission.DATA_IMPORT), () -> "read-only"));
+        c.add(post("/settings/export/download", form(), any(Permission.DATA_EXPORT), () -> "read-only"));
         return c;
     }
 

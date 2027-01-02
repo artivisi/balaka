@@ -19,8 +19,41 @@
             <span th:text="${errorMessage}">Error message</span>
         </div>
 
+        <!-- Import Window -->
+        <div id="import-window" class="mb-4 bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+            <h2 id="import-window-title" class="text-lg font-semibold text-gray-900">Jendela Import</h2>
+            <p class="text-sm text-gray-500 mb-4">Import lewat halaman ini dan lewat API hanya berjalan selama jendela import terbuka. Jendela tertutup sendiri saat waktunya habis.</p>
+
+            <div th:if="${importWindow != null}">
+                <p id="import-window-open" class="mb-3 text-sm text-green-700"
+                   th:text="|Terbuka sampai ${#temporals.format(importWindow.expiresAt, 'dd/MM/yyyy HH:mm')}, dibuka oleh ${importWindow.openedBy}|">Terbuka</p>
+                <form th:action="@{/settings/import/window/close}" method="post">
+                    <button type="submit" id="btn-close-window"
+                            class="px-4 py-2 bg-gray-200 text-gray-800 font-medium rounded-lg hover:bg-gray-300 transition-colors">
+                        Tutup Jendela Import
+                    </button>
+                </form>
+            </div>
+
+            <div th:if="${importWindow == null}">
+                <p id="import-window-closed" class="mb-3 text-sm text-red-700">Tertutup. Setiap upload ditolak.</p>
+                <form th:action="@{/settings/import/window}" method="post" class="flex items-end gap-3">
+                    <div>
+                        <label for="window-minutes" class="block text-sm font-medium text-gray-700 mb-1">Durasi (menit)</label>
+                        <input type="number" id="window-minutes" name="minutes" required
+                               th:min="${windowMinMinutes}" th:max="${windowMaxMinutes}"
+                               class="block w-32 rounded-lg border border-gray-300 px-3 py-2 text-sm">
+                    </div>
+                    <button type="submit" id="btn-open-window"
+                            class="px-4 py-2 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors">
+                        Buka Jendela Import
+                    </button>
+                </form>
+            </div>
+        </div>
+
         <!-- Import Form -->
-        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+        <div th:if="${importWindow != null}" class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
             <div class="flex items-center mb-4">
                 <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center mr-4">
                     <svg aria-hidden="true" class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">

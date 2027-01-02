@@ -34,7 +34,8 @@ Balaka menggunakan 6 role dengan permission yang bersifat aditif (user bisa memi
 | Asset | full | full | full (tanpa delete) | view | view | - |
 | Inventory | full | full | full | view | view | - |
 | Bank Recon | full + config | full + config | full (tanpa config) | view | view | - |
-| Import Data | yes | yes | - | - | - | - |
+| Import Data | yes (dalam jendela import) | - | - | - | - | - |
+| Ekspor Data | yes | yes | - | - | - | - |
 | Settings | full | full | view + Telegram | view + Telegram | - | - |
 | User Management | full | - | - | - | - | - |
 | Audit Log | view | view | - | - | view | - |

@@ -28,7 +28,7 @@ import static com.artivisi.accountingfinance.controller.ViewConstants.*;
 @RequestMapping("/settings/export")
 @RequiredArgsConstructor
 @Slf4j
-@PreAuthorize("hasAuthority('" + Permission.DATA_IMPORT + "')")
+@PreAuthorize("hasAuthority('" + Permission.DATA_EXPORT + "')")
 public class DataExportController {
 
     private final DataExportService dataExportService;

@@ -131,8 +131,9 @@ public final class Permission {
     // Calculators (BPJS, PPh 21)
     public static final String CALCULATOR_USE = "CALCULATOR_USE";
 
-    // Data Import
+    // Data Import (ADMIN only) and Data Export
     public static final String DATA_IMPORT = "DATA_IMPORT";
+    public static final String DATA_EXPORT = "DATA_EXPORT";
 
     // Settings
     public static final String SETTINGS_VIEW = "SETTINGS_VIEW";
@@ -246,7 +247,7 @@ public final class Permission {
                 EVIDENCE_VIEW, EVIDENCE_MANAGE, EVIDENCE_CONFIG,
                 TAX_AUDIT_VIEW, TAX_AUDIT_MANAGE,
                 TAG_VIEW, TAG_CREATE, TAG_EDIT, TAG_DELETE,
-                DATA_IMPORT,
+                DATA_IMPORT, DATA_EXPORT,
                 SETTINGS_VIEW, SETTINGS_EDIT,
                 TELEGRAM_MANAGE,
                 AUDIT_LOG_VIEW,
@@ -286,7 +287,7 @@ public final class Permission {
                 EVIDENCE_VIEW, EVIDENCE_MANAGE, EVIDENCE_CONFIG,
                 TAX_AUDIT_VIEW, TAX_AUDIT_MANAGE,
                 TAG_VIEW, TAG_CREATE, TAG_EDIT, TAG_DELETE,
-                DATA_IMPORT,
+                DATA_EXPORT,
                 SETTINGS_VIEW, SETTINGS_EDIT,
                 TELEGRAM_MANAGE,
                 AUDIT_LOG_VIEW,
